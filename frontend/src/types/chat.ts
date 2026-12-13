@@ -1,0 +1,1 @@
+export interface ChatResponse { mode: string; question: string; intent: Record<string, unknown>; candidates: string[]; sql: string; validation: { executed: boolean; status: string; message: string }; rows: { branch: string; sales: number }[]; report: string; }
