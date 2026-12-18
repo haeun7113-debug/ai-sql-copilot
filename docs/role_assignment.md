@@ -1,10 +1,12 @@
-# 담당자 및 브랜치
-| 담당 | 브랜치 | 담당 AI | 웹 기능 |
+# 6인 역할 분배 제안
+
+| 담당 | 모듈 | 모델 후보 | 기능 |
 |---|---|---|---|
-| 1 | feature/schema-rag | embedding | Oracle, 스키마 수집, RAG |
-| 2 | feature/intent-chat | intent | 질문 분석, 대화 문맥 |
-| 3 | feature/metadata-rerank | reranker | 메타데이터 사전, 재순위화 |
-| 4 | feature/text-to-sql | text_to_sql | SQL 생성 |
-| 5 | feature/sql-security | sql_repair | 인증, 권한, SQL 검증/실행 |
-| 6 | feature/analysis-report | report | 분석, 시각화, 보고서 |
-공통 파일은 담당자 합의 후 수정한다. 5번의 업무량은 팀에서 조정한다.
+| 1 | embedding | BGE-M3 | 스키마 임베딩/RAG |
+| 2 | intent | Qwen3-4B-Instruct-2507 | 질문 및 문맥 |
+| 3 | reranker | BGE-Reranker-v2-M3 | 재순위화 |
+| 4 | text_to_sql | Qwen2.5-Coder-7B-Instruct | SQL 생성 |
+| 5 | sql_repair | Qwen2.5-Coder-7B-Instruct | SQL 오류 수정 |
+| 6 | analysis_report | Qwen3-4B-Instruct-2507 | 데이터 분석 및 보고서 |
+
+분석과 보고서는 6번 담당 모델을 공유하는 제안이다. 기능 7·8을 동일 인원이 맡는다면 팀 협의 후 책임을 조정한다.

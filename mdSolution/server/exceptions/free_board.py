@@ -1,0 +1,2 @@
+class FreeBoardNotFoundException(Exception):
+    pass

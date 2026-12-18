@@ -1,0 +1,1 @@
+MODEL_CANDIDATES = {'embedding': 'BGE-M3', 'intent': 'Qwen3-4B-Instruct-2507', 'reranker': 'BGE-Reranker-v2-M3', 'text_to_sql': 'Qwen2.5-Coder-7B-Instruct', 'sql_repair': 'Qwen2.5-Coder-7B-Instruct', 'analysis_report': 'Qwen3-4B-Instruct-2507'}

@@ -1,0 +1,2 @@
+class SchemaInfoInsertException(Exception):
+    pass

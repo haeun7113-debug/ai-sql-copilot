@@ -1,13 +1,39 @@
-**/.env
-**/.env.local
-**/.venv/
-**/__pycache__/
-**/.pytest_cache/
-**/node_modules/
-**/dist/
+# OS / 에디터
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# 비밀값 (.env.example 은 올립니다)
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Node
+node_modules/
+dist/
+*.log
+
+# AI 학습 결과 및 개인 데이터
 **/checkpoints/*
 !**/checkpoints/.gitkeep
 *.safetensors
 *.pt
-*.db
-*.pem
+*.pth
+*.gguf
+*.ckpt
+/data/raw/*
+!/data/raw/.gitkeep
+/data/processed/*
+!/data/processed/.gitkeep
+/data/training/**
+!/data/training/**/
+!/data/training/**/.gitkeep
+/data/evaluation/*
+!/data/evaluation/.gitkeep

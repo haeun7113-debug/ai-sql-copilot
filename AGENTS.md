@@ -1,8 +1,7 @@
 # 공통 개발 규칙
-- React/Vite/TypeScript, FastAPI/uv 구조를 유지한다.
-- routers는 요청 처리, services는 로직, schemas는 API 계약, models는 DB 구조를 담당한다.
-- AI 학습/추론/평가를 분리하고 ai/<담당 모듈>에서 구현한다.
-- main.py, App.tsx, query_pipeline.py, 의존성 파일 수정은 팀 합의 후 진행한다.
-- 비밀번호, 실제 업무 데이터, 모델 가중치를 Git에 업로드하지 않는다.
-- SQL 실행 전 읽기 전용 계정, AST 기반 검증, 테이블/컬럼 권한, 시간/행 제한을 적용한다. AI 판단만으로 실행하지 않는다.
-- feature → develop PR, 검토 및 테스트 후 main 병합.
+- 기존 mdSolution/front, server 및 기존 기능 파일, 폴더, Git 추적 파일을 임의로 삭제·이동·이름 변경하지 않는다.
+- 기존 파일 수정은 꼭 필요한 연결 및 합의된 기능 보완에 한한다.
+- 공통 main.py, App.tsx, AppLayout.tsx, query_pipeline.py, DB 설정, lock 파일은 팀 합의 후 수정한다.
+- AI 학습·추론 환경은 mdSolution/ai에서 독립 관리한다. 가중치와 민감 데이터는 Git에 올리지 않는다.
+- 인증·권한·SQL 검증·읽기 전용 연결 구현 전에는 실제 SQL 실행 및 외부 공개 금지.
+- 기능별 feature 브랜치에서 작업하여 develop 대상 PR, 검토 후 main에 병합한다.

@@ -1,0 +1,2 @@
+class NoticeNotFoundException(Exception):
+    pass

@@ -1,10 +1,10 @@
-# 초기 AI 인터페이스 (Mock)
+# AI 인터페이스 제안
 | 모듈 | 입력 | 출력 |
 |---|---|---|
-| intent | question: str | dict |
-| embedding | intent: dict | list[str] |
-| reranker | intent: dict, candidates: list[str] | list[str] |
-| text_to_sql | intent: dict, candidates: list[str] | str |
-| sql_repair | sql: str | dict |
-| report | rows: list[dict] | str |
-실제 구현 전에 schema ID, DB dialect, 권한 범위, 오류 타입, 대화 문맥 및 평가 데이터 형식을 합의한다. 현재 후보는 이름만 사용하고 권한 검사는 구현하지 않는다. SQL 수정 후 반드시 별도 결정론적 검증을 다시 수행해야 한다.
+| intent | 질문·허용된 문맥 | 분석 의도·조건 |
+| embedding | 메타데이터 또는 질문 | 벡터 |
+| reranker | 질문·후보 | 순위 및 관련도 |
+| text_to_sql | 질문·스키마·업무 규칙 | SQL 후보 |
+| sql_repair | 질문·스키마·수정 가능 오류·SQL | 수정 후보 |
+| analysis_report | 질문·검증된 통계·컬럼 | 차트 설정·근거가 있는 설명 |
+실행 전 별도 결정적 검증. 위험 SQL·권한 위반은 즉시 차단. Python에서 통계 계산 후 AI 설명 검증.
