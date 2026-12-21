@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from routers.term_router import term_router
 from core.lifespan import lifespan
@@ -8,6 +8,8 @@ from routers.forbiddenWord_router import forbiddenWord_router
 from routers.word_router import word_router
 from routers.schemaInfo_router import schemaInfo_router
 from routers.commonCode_router import common_router
+from core.security import get_current_user, require_developer
+from routers.member_router import admin_users_router, auth_router
 
 app = FastAPI(lifespan=lifespan, title="Board & User Project", version="1.0.0")
 
@@ -21,13 +23,17 @@ app.add_middleware(
 )
 
 # router 설정 - 개별 라우터 생성 후 포함
-app.include_router(notice_router, prefix="/notices")
-app.include_router(free_board_router, prefix="/dict/free-boards")
-app.include_router(forbiddenWord_router, prefix="/dict/forbiddenWord")
-app.include_router(word_router, prefix="/dict/words")
-app.include_router(common_router, prefix="/dict/commonCode")
-app.include_router(schemaInfo_router, prefix="/schemaInfo")
-app.include_router(term_router, prefix="/dict/terms")
+authenticated = [Depends(get_current_user)]
+developers = [Depends(require_developer)]
+app.include_router(auth_router)
+app.include_router(admin_users_router)
+app.include_router(notice_router, prefix="/notices", dependencies=authenticated)
+app.include_router(free_board_router, prefix="/dict/free-boards", dependencies=authenticated)
+app.include_router(forbiddenWord_router, prefix="/dict/forbiddenWord", dependencies=developers)
+app.include_router(word_router, prefix="/dict/words", dependencies=developers)
+app.include_router(common_router, prefix="/dict/commonCode", dependencies=developers)
+app.include_router(schemaInfo_router, prefix="/schemaInfo", dependencies=developers)
+app.include_router(term_router, prefix="/dict/terms", dependencies=developers)
 
 # AI Copilot 신규 라우터 (기존 라우터는 변경하지 않음)
 from routers.aiChat_router import aiChat_router
@@ -36,8 +42,8 @@ from routers.sql_router import sql_router
 from routers.analysis_router import analysis_router
 from routers.report_router import report_router
 
-app.include_router(aiChat_router, prefix="/ai/chat")
-app.include_router(retrieval_router, prefix="/ai/retrieval")
-app.include_router(sql_router, prefix="/ai/sql")
-app.include_router(analysis_router, prefix="/ai/analysis")
-app.include_router(report_router, prefix="/ai/reports")
+app.include_router(aiChat_router, prefix="/ai/chat", dependencies=authenticated)
+app.include_router(retrieval_router, prefix="/ai/retrieval", dependencies=authenticated)
+app.include_router(sql_router, prefix="/ai/sql", dependencies=authenticated)
+app.include_router(analysis_router, prefix="/ai/analysis", dependencies=authenticated)
+app.include_router(report_router, prefix="/ai/reports", dependencies=authenticated)

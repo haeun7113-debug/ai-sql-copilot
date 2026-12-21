@@ -10,6 +10,7 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { getErrorMessage } from "../../utils/getErrorMessage";
 import { formatDate } from "../../utils/formatDate";
 import { BUTTON_BLUE, BUTTON_EMPTY, BUTTON_RED, BUTTON_WHITE } from "../../common/buttonStyles";
+import { useSession } from "../../hooks/useSession";
 import {
   NOTICE_PATH,
   WRITER_NAME,
@@ -21,6 +22,8 @@ import {
 } from "../../apis/noticeApi";
 
 const NoticeDetail = () => {
+  const { member } = useSession();
+  const isMaster = member?.auth === "M";
   const navigate = useNavigate();
 
   // 주소에서 글 번호 꺼내기 : /dict/notices/3 → id = "3"
@@ -192,7 +195,7 @@ const NoticeDetail = () => {
         </div>
 
         {/* 가운데 : 수정 / 삭제 */}
-        <div className="flex gap-2">
+        {isMaster && <div className="flex gap-2">
           <button
             type="button"
             onClick={() => goWithoutViewCount(`${NOTICE_PATH}/${id}/edit`)}
@@ -203,20 +206,20 @@ const NoticeDetail = () => {
           <button type="button" onClick={() => setShowDeleteBox(true)} className={BUTTON_RED}>
             삭제
           </button>
-        </div>
+        </div>}
 
         {/* 오른쪽 : 목록 / 글쓰기 */}
         <div className="flex gap-2">
           <button type="button" onClick={() => navigate(NOTICE_PATH)} className={BUTTON_WHITE}>
             목록
           </button>
-          <button
+          {isMaster && <button
             type="button"
             onClick={() => goWithoutViewCount(`${NOTICE_PATH}/write`)}
             className={BUTTON_BLUE}
           >
             글쓰기
-          </button>
+          </button>}
         </div>
       </div>
 

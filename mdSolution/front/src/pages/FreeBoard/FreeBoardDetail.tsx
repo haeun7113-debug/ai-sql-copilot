@@ -69,13 +69,12 @@ const FreeBoardDetail = () => {
           {board.content}
         </div>
 
-        {/* 버튼 : 로그인 없는 게시판 → 누구나 수정·삭제 가능 */}
         <div className="flex justify-between border-t border-slate-200 px-8 py-5">
           <Link to={listUrl} className={BUTTON_WHITE}>
             목록
           </Link>
 
-          <div className="flex gap-2">
+          {board.can_edit && <div className="flex gap-2">
             <button
               type="button"
               className={BUTTON_WHITE}
@@ -86,7 +85,7 @@ const FreeBoardDetail = () => {
             <button type="button" className={BUTTON_RED} onClick={onDelete}>
               삭제
             </button>
-          </div>
+          </div>}
         </div>
       </article>
     </div>

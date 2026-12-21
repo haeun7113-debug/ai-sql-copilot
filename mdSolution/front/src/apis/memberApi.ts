@@ -1,0 +1,53 @@
+import api from "./axiosInstance";
+
+export type Role = "M" | "D" | "C";
+export type AssignableRole = "C" | "D";
+export const ROLE_LABELS: Record<Role, string> = { M: "마스터", D: "개발자", C: "사용자" };
+
+export type Member = {
+  id: number;
+  user_id: string;
+  user_nm: string;
+  email: string | null;
+  phone: string | null;
+  auth: string | null;
+};
+
+type SignupData = {
+  user_id: string;
+  password: string;
+  password_confirmation: string;
+  user_nm: string;
+  email: string;
+  phone: string;
+};
+
+export async function signup(data: SignupData) {
+  await api.post("/auth/signup", data);
+}
+
+export async function login(user_id: string, password: string) {
+  const { data } = await api.post<{ access_token: string }>("/auth/login", { user_id, password });
+  return data.access_token;
+}
+
+export async function getCurrentMember() {
+  const { data } = await api.get<Member>("/auth/me");
+  return data;
+}
+
+export async function logout() {
+  await api.post("/auth/logout");
+}
+
+export async function getMembers(keyword: string, role: Role | "", page: number, size: number) {
+  const { data } = await api.get<{ items: Member[]; counts: Record<Role, number>; total: number }>(
+    "/admin/users",
+    { params: { keyword, role: role || undefined, page, size } },
+  );
+  return data;
+}
+
+export async function changeRole(id: number, auth: AssignableRole) {
+  await api.patch(`/admin/users/${id}/role`, { auth });
+}

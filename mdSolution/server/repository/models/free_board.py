@@ -6,7 +6,7 @@ from datetime import datetime
 
 
 # 자유게시판 테이블 (DB에 직접 만든 TB_FREE_BOARD 에 연결만 함)
-# 로그인 없는 게시판 → 회원 번호 대신 작성자 이름(writer)을 글마다 저장
+# 작성자 표시는 writer를 사용하고, 수정·삭제 권한은 TB_BOARD_OWNER를 확인한다.
 # id, title, content, writer, views, created_dt, updated_dt
 class FreeBoard(Base):
     __tablename__ = "tb_free_board"

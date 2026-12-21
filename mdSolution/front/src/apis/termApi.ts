@@ -1,7 +1,7 @@
-import axios from "axios";
+import api from "./axiosInstance";
 import type { TermCreate, TermCriteria, TermListReturn, TermReturn } from "../types/term";
 
-const url = "http://localhost:8000/dict/terms";
+const url = "/dict/terms";
 
 export const getTerms = async (
   page: number,
@@ -9,7 +9,7 @@ export const getTerms = async (
   criteria: TermCriteria,
   keyword: string,
 ) => {
-  const response = await axios.get<TermListReturn>(`${url}`, {
+  const response = await api.get<TermListReturn>(`${url}`, {
     params: {
       page,
       size,
@@ -21,6 +21,6 @@ export const getTerms = async (
 };
 
 export const postTerm = async (data: TermCreate) => {
-  const response = await axios.post<TermReturn>(`${url}`, data);
+  const response = await api.post<TermReturn>(`${url}`, data);
   return response.data;
 };

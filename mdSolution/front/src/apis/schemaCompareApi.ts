@@ -1,8 +1,8 @@
-import axios from "axios";
+import api from "./axiosInstance";
 import type { SchemaTable } from "../types/schema.ts"
 
 // fastapi router랑 통신
-const url = "http://127.0.0.1:8000/schemaInfo";
+const url = "/schemaInfo";
 
 export interface SchemaSearchParams {
   page: number;
@@ -33,7 +33,7 @@ const getValue = (row: any, key: string) =>
 export const getSchemaList = async (
     params: SchemaSearchParams
 ) => {
-  const response = await axios.get(`${url}/list`, { params });
+  const response = await api.get(`${url}/list`, { params });
   const result = response.data;
 
   return {
@@ -56,12 +56,12 @@ export const getSchemaList = async (
 
 export const getSchemaCollect =
     async (): Promise<SchemaCollectResponse> => {
-      const response = await axios.post(`${url}/collect`);
+      const response = await api.post(`${url}/collect`);
       return response.data;
     };
 
 export const getSchemaCount = async (): Promise<SchemaCountResponse> => {
-  const response = await axios.get(`${url}/count`);
+  const response = await api.get(`${url}/count`);
   const row = response.data;
 
   return {
@@ -73,7 +73,7 @@ export const getSchemaCount = async (): Promise<SchemaCountResponse> => {
 };
 
 export const getErdSchema = async (): Promise<SchemaTable[]> => {
-  const response = await axios.get<SchemaTable[]>(
+  const response = await api.get<SchemaTable[]>(
       `${url}/erd`
   );
 

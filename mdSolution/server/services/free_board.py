@@ -1,5 +1,6 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import update as sql_update, func
+from repository.models.member import BoardOwner, User
 from repository.models.free_board import FreeBoard
 from schemas.free_board import FreeBoardSave
 from exceptions.free_board import FreeBoardNotFoundException
@@ -77,20 +78,35 @@ def update_views(db: Session, board: FreeBoard):
     db.refresh(board)
 
 
-def create(db: Session, data: FreeBoardSave):
-    board = FreeBoard(title=data.title, content=data.content, writer=data.writer)
+def create(db: Session, data: FreeBoardSave, user: User) -> int:
+    board = FreeBoard(title=data.title, content=data.content, writer=user.user_id)
     db.add(board)
+    db.flush()
+    board_id = board.id
+    db.add(BoardOwner(board_id=board_id, user_id=user.id))
     db.commit()
-    db.refresh(board)
+    return board_id
+
+
+def can_edit(db: Session, id: int, user_id: int) -> bool:
+    owner = db.get(BoardOwner, id)
+    return owner is not None and owner.user_id == user_id
+
+
+def get_owned_board(db: Session, id: int, user_id: int) -> FreeBoard:
+    board = db.get(FreeBoard, id, with_for_update=True)
+    if board is None:
+        raise FreeBoardNotFoundException
+    if not can_edit(db, id, user_id):
+        raise PermissionError
     return board
 
 
-def update(db: Session, id: int, data: FreeBoardSave):
-    target_board = select_one(db=db, id=id)
+def update(db: Session, id: int, data: FreeBoardSave, user_id: int):
+    target_board = get_owned_board(db, id, user_id)
 
     target_board.title = data.title
     target_board.content = data.content
-    target_board.writer = data.writer
     # 수정 시간 최신화 → 화면에 "(수정됨)" 표시
     target_board.updated_dt = func.now()
 
@@ -98,8 +114,10 @@ def update(db: Session, id: int, data: FreeBoardSave):
     return id
 
 
-def delete(db: Session, id: int):
-    target_board = select_one(db=db, id=id)
+def delete(db: Session, id: int, user_id: int):
+    target_board = get_owned_board(db, id, user_id)
+    db.delete(db.get(BoardOwner, id))
+    db.flush()
 
     db.delete(target_board)
     db.commit()

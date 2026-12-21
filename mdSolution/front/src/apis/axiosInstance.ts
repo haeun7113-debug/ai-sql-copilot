@@ -1,25 +1,27 @@
 import axios from "axios";
 
-// 헤더에 localStorage에 저장된 access_token 꺼내서 모든 요청에 붙여서 보내기
-
+export const ACCESS_TOKEN_KEY = "access_token";
 const api = axios.create({ baseURL: "http://127.0.0.1:8000" });
 
-// 요쳥 보내기 전에 매번 실행
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("access_token");
+  const token = sessionStorage.getItem(ACCESS_TOKEN_KEY);
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
 });
 
-// 제한시간 안에 유지
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401 && error.config?.url !== "/auth/me") {
-      localStorage.removeItem("access_token");
-      window.location.href = "/users/signin"; // 로그인 페이지로
+    const token = sessionStorage.getItem(ACCESS_TOKEN_KEY);
+    if (
+      error.response?.status === 401 && token &&
+      !error.config?.url?.startsWith("/auth/") &&
+      error.config?.headers?.Authorization === `Bearer ${token}`
+    ) {
+      sessionStorage.removeItem(ACCESS_TOKEN_KEY);
+      window.location.replace("/login?expired=1");
     }
     return Promise.reject(error);
   },

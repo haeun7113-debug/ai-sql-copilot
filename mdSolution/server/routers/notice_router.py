@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from repository.database import get_db
+from core.security import require_master
 from schemas.notice import (
     NoticeCreate,
     NoticeUpdate,
@@ -21,7 +22,7 @@ from exceptions.notice import NoticeNotFoundException
 
 notice_router = APIRouter(tags=["Notice"])
 
-# 로그인 없이 누구나 조회/작성/수정/삭제 가능
+# 로그인 회원은 조회할 수 있고 마스터만 공지사항을 관리할 수 있다.
 # TB_NOTICE 에는 작성자 컬럼이 없음 → 화면에서는 작성자를 모두 "게스트"로 표시
 
 
@@ -66,7 +67,7 @@ async def get_notice(id: int, count_view: bool = True, db: Session = Depends(get
 
 
 # 하나 추가 : POST http://localhost:8000/notices + 삽입할 내용
-@notice_router.post("", response_model=dict)
+@notice_router.post("", response_model=dict, dependencies=[Depends(require_master)])
 async def post_notice(
     data: NoticeCreate,
     db: Session = Depends(get_db),
@@ -76,7 +77,7 @@ async def post_notice(
 
 
 # 하나만 수정 : PUT http://localhost:8000/notices/1 + 수정데이터
-@notice_router.put("/{id}", response_model=dict)
+@notice_router.put("/{id}", response_model=dict, dependencies=[Depends(require_master)])
 async def put_notice(
     id: int,
     data: NoticeUpdate,
@@ -92,7 +93,7 @@ async def put_notice(
 
 
 # 하나만 삭제 : DELETE http://localhost:8000/notices/1
-@notice_router.delete("/{id}", response_model=dict)
+@notice_router.delete("/{id}", response_model=dict, dependencies=[Depends(require_master)])
 async def delete_notice(
     id: int,
     db: Session = Depends(get_db),

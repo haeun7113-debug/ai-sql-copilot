@@ -16,6 +16,7 @@ import {
   type NoticePage,
 } from "../../apis/noticeApi";
 import { BUTTON_BLUE, BUTTON_WHITE } from "../../common/buttonStyles";
+import { useSession } from "../../hooks/useSession";
 import { getErrorMessage } from "../../utils/getErrorMessage";
 import { formatDate } from "../../utils/formatDate";
 
@@ -31,6 +32,7 @@ if (isReload && window.location.pathname === NOTICE_PATH && window.location.sear
 }
 
 const NoticeList = () => {
+  const { member } = useSession();
   const navigate = useNavigate();
 
   // ===================================================================
@@ -152,9 +154,9 @@ const NoticeList = () => {
       <button type="button" onClick={goToFirstScreen} className={BUTTON_WHITE}>
         목록
       </button>
-      <button type="button" onClick={() => navigate(`${NOTICE_PATH}/write`)} className={BUTTON_BLUE}>
+      {member?.auth === "M" && <button type="button" onClick={() => navigate(`${NOTICE_PATH}/write`)} className={BUTTON_BLUE}>
         글쓰기
-      </button>
+      </button>}
     </div>
   );
 

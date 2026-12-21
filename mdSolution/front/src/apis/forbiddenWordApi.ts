@@ -1,10 +1,9 @@
-import axios from "axios";
 import type { ForbiddenWordUpSert } from "../types/forbiddenWord";
 import api from "./axiosInstance";
 
 // fastapi router랑 통신
 
-const url = "http://127.0.0.1:8000/dict/forbiddenWord";
+const url = "/dict/forbiddenWord";
 
 export const getForbiddenWords = async (
   page: number,
@@ -12,7 +11,7 @@ export const getForbiddenWords = async (
   criteria: string,
   keyword: string,
 ) => {
-  const response = await axios.get(`${url}`, {
+  const response = await api.get(`${url}`, {
     params: { page, size, criteria, keyword },
   });
   return response.data;

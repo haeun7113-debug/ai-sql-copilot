@@ -44,7 +44,7 @@ export const getFreeBoard = async (id: string, countView = true): Promise<FreeBo
   return response.data;
 };
 
-// 작성 (로그인 없음 → 작성자 이름도 data 에 같이 보냄)
+// 작성자는 서버에서 로그인 계정으로 확인한다.
 export const createFreeBoard = async (data: FreeBoardSave) => {
   const response = await api.post(FREE_BOARD_API, data);
   return response.data;

@@ -17,7 +17,6 @@ import { BUTTON_BLUE, BUTTON_WHITE } from "../../common/buttonStyles";
 
 // 글자 수 제한 (서버 schemas/free_board.py 와 같은 값 → 서버도 똑같이 검사함)
 const TITLE_MAX = 200;
-const WRITER_MAX = 50;
 const CONTENT_MAX = 10000;
 
 const FreeBoardForm = () => {
@@ -46,7 +45,7 @@ const FreeBoardForm = () => {
   // ===================================================================
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
-  const [writer, setWriter] = useState(""); // 로그인이 없어서 작성자 이름을 직접 입력받음
+  const [loading, setLoading] = useState(isEdit);
   const [saving, setSaving] = useState(false); // 저장 중이면 버튼을 잠가서 두 번 저장되지 않게
 
   // ===================================================================
@@ -58,9 +57,14 @@ const FreeBoardForm = () => {
     const load = async () => {
       try {
         const board = await getFreeBoard(id, false); // false : 불러오기만 → 조회수 그대로
+        if (!board.can_edit) {
+          alert("본인 게시글만 수정할 수 있습니다.");
+          navigate(`${FREE_BOARD_PATH}/${id}`, { replace: true });
+          return;
+        }
         setTitle(board.title);
         setContent(board.content);
-        setWriter(board.writer);
+        setLoading(false);
       } catch (error) {
         alert(getErrorMessage(error));
         navigate(FREE_BOARD_PATH, { replace: true }); // 없는 글 → 빈 수정 화면에 남지 않고 목록으로
@@ -76,18 +80,18 @@ const FreeBoardForm = () => {
     e.preventDefault();
 
     // 빈칸 검사 (trim : 앞뒤 공백 제거 → 공백만 입력해도 빈칸으로 봄)
-    if (!writer.trim() || !title.trim() || !content.trim()) {
-      alert("작성자, 제목, 내용을 모두 입력해주세요");
+    if (loading || !title.trim() || !content.trim()) {
+      alert("제목과 내용을 모두 입력해주세요");
       return;
     }
 
     setSaving(true);
     try {
       if (isEdit) {
-        await updateFreeBoard(id, { title, content, writer });
+        await updateFreeBoard(id, { title, content });
         goBack(); // 수정 완료 → 그 글 상세로 (상세 화면이 고친 내용을 다시 불러옴)
       } else {
-        await createFreeBoard({ title, content, writer });
+        await createFreeBoard({ title, content });
         // 작성 완료 → 목록 1페이지 (새 글이 맨 위), 뒤로가기로 글쓰기 화면에 다시 오지 않게 replace
         navigate(FREE_BOARD_PATH, { replace: true });
       }
@@ -111,16 +115,6 @@ const FreeBoardForm = () => {
       </div>
 
       <form onSubmit={onSave} className="rounded-xl border border-slate-200 bg-white p-8">
-        <label className="mb-2 block text-sm font-semibold">작성자</label>
-        <input
-          type="text"
-          value={writer}
-          maxLength={WRITER_MAX}
-          onChange={(e) => setWriter(e.target.value)}
-          placeholder="이름을 입력하세요"
-          className="w-60 rounded-lg border border-slate-200 px-4 py-3 outline-none focus:border-indigo-500"
-        />
-
         <label className="mt-6 mb-2 block text-sm font-semibold">제목</label>
         <input
           type="text"
@@ -145,7 +139,7 @@ const FreeBoardForm = () => {
           <button type="button" onClick={goBack} className={BUTTON_WHITE}>
             취소
           </button>
-          <button type="submit" disabled={saving} className={BUTTON_BLUE}>
+          <button type="submit" disabled={loading || saving} className={BUTTON_BLUE}>
             {saving ? "저장 중..." : isEdit ? "수정" : "작성"}
           </button>
         </div>

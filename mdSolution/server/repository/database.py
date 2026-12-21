@@ -8,11 +8,11 @@ database_url = URL.create(
     username=settings.oracle_user,
     password=settings.oracle_password,
     host="localhost",
-    port=1521,
+    port=1522,
     query={"service_name": "XEPDB1"},
 )
 
-engine = create_engine(database_url, echo=True)
+engine = create_engine(database_url, echo=True, hide_parameters=True)
 
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 
