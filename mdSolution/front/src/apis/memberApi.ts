@@ -13,13 +13,16 @@ export type Member = {
   auth: string | null;
 };
 
-type SignupData = {
-  user_id: string;
-  password: string;
-  password_confirmation: string;
-  user_nm: string;
+export type MemberContact = {
   email: string;
   phone: string;
+};
+
+type SignupData = MemberContact & {
+  user_id: string;
+  user_nm: string;
+  password: string;
+  password_confirmation: string;
 };
 
 export async function signup(data: SignupData) {
@@ -33,6 +36,15 @@ export async function login(user_id: string, password: string) {
 
 export async function getCurrentMember() {
   const { data } = await api.get<Member>("/auth/me");
+  return data;
+}
+
+export async function verifyCurrentPassword(password: string) {
+  await api.post("/auth/me/verify-password", { password });
+}
+
+export async function updateCurrentMember(profile: MemberContact, password: string) {
+  const { data } = await api.put<Member>("/auth/me", { ...profile, password });
   return data;
 }
 

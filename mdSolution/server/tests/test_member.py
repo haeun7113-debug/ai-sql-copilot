@@ -108,6 +108,35 @@ class MemberTests(unittest.TestCase):
         with Session(self.engine) as db:
             self.assertIsNone(db.get(UserSession, token_hash(token)))
 
+    def test_update_current_profile(self):
+        user_id = self.seed("owner", "C")
+        other_id = self.seed("other", "D")
+        headers = self.headers("owner")
+        profile = {"email": "owner@example.com", "phone": "010-1234-5678"}
+        authenticated_profile = {**profile, "password": self.password}
+        wrong_password = {"password": "wrong-current-password"}
+        verify_path = "/auth/me/verify-password"
+        self.assertEqual(self.client.post(verify_path, json={"password": self.password}).status_code, 401)
+        self.assertEqual(self.client.post(verify_path, json=wrong_password, headers=headers).status_code, 403)
+        self.assertEqual(self.client.post(verify_path, json={"password": self.password}, headers=headers).status_code, 204)
+        self.assertEqual(self.client.put("/auth/me", json=authenticated_profile).status_code, 401)
+        self.assertEqual(self.client.put("/auth/me", json=profile, headers=headers).status_code, 422)
+        self.assertEqual(self.client.put("/auth/me", json={**profile, **wrong_password}, headers=headers).status_code, 403)
+        self.assertEqual(self.client.get("/auth/me", headers=headers).json()["user_nm"], "owner")
+        for invalid in ({"id": other_id}, {"auth": "M"}, {"user_id": "other"}, {"email": "invalid"}, {"phone": "abc"}, {"user_nm": "변경한 이름"}):
+            response = self.client.put("/auth/me", json={**authenticated_profile, **invalid}, headers=headers)
+            self.assertEqual(response.status_code, 422, response.text)
+
+        response = self.client.put("/auth/me", json=authenticated_profile, headers=headers)
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json(), {"id": user_id, "user_id": "owner", "user_nm": "owner", "auth": "C", **profile})
+        self.assertEqual(self.client.get("/auth/me", headers=headers).json(), response.json())
+        response = self.client.put("/auth/me", json={**authenticated_profile, "email": "", "phone": ""}, headers=headers)
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertIsNone(response.json()["email"])
+        self.assertIsNone(response.json()["phone"])
+        self.assertEqual(self.client.get("/auth/me", headers=self.headers("other")).json()["user_nm"], "other")
+
     def test_validation_and_expiration(self):
         invalid = self.signup(password="plaintext", phone="invalid")
         self.assertEqual(invalid.status_code, 422)

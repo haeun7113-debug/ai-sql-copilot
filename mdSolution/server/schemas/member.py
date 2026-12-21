@@ -14,11 +14,14 @@ def validate_length(value: str, length: int) -> str:
     return value
 
 
-class LoginRequest(BaseModel):
+class PasswordConfirmation(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    user_id: str = Field(max_length=50)
     password: SecretStr = Field(min_length=1, max_length=1024)
+
+
+class LoginRequest(PasswordConfirmation):
+    user_id: str = Field(max_length=50)
 
     @field_validator("user_id")
     @classmethod
@@ -26,17 +29,11 @@ class LoginRequest(BaseModel):
         return validate_length(value.strip(), 50)
 
 
-class SignupRequest(LoginRequest):
-    password: SecretStr = Field(min_length=10, max_length=1024)
-    password_confirmation: SecretStr = Field(min_length=10, max_length=1024)
-    user_nm: str = Field(max_length=100)
+class MemberContact(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     email: EmailStr | None = Field(default=None, max_length=200)
     phone: str | None = Field(default=None, max_length=20)
-
-    @field_validator("user_nm")
-    @classmethod
-    def normalize_name(cls, value: str) -> str:
-        return validate_length(value.strip(), 100)
 
     @field_validator("email", "phone", mode="before")
     @classmethod
@@ -60,11 +57,26 @@ class SignupRequest(LoginRequest):
             raise ValueError("전화번호 형식을 확인해 주세요.")
         return value
 
+
+class SignupRequest(LoginRequest, MemberContact):
+    user_nm: str = Field(max_length=100)
+    password: SecretStr = Field(min_length=10, max_length=1024)
+    password_confirmation: SecretStr = Field(min_length=10, max_length=1024)
+
+    @field_validator("user_nm")
+    @classmethod
+    def normalize_name(cls, value: str) -> str:
+        return validate_length(value.strip(), 100)
+
     @model_validator(mode="after")
     def match_passwords(self) -> Self:
         if self.password != self.password_confirmation:
             raise ValueError("비밀번호 확인이 일치하지 않습니다.")
         return self
+
+
+class ProfileUpdateRequest(MemberContact, PasswordConfirmation):
+    pass
 
 
 class MemberResponse(BaseModel):

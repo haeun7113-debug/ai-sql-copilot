@@ -9,7 +9,8 @@ from sqlalchemy import delete
 from core.security import CurrentUser, DbSession, get_credential_hash, require_master
 from repository.models.member import UserSession
 from schemas.member import (
-    LoginRequest, LoginResponse, MemberListResponse, MemberResponse, Role, RoleChange, SignupRequest,
+    LoginRequest, LoginResponse, MemberListResponse, MemberResponse, PasswordConfirmation,
+    ProfileUpdateRequest, Role, RoleChange, SignupRequest,
 )
 from services import member
 
@@ -47,6 +48,21 @@ def login(data: LoginRequest, db: DbSession, response: Response):
 
 @auth_router.get("/me", response_model=MemberResponse)
 def me(user: CurrentUser, response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    return user
+
+
+@auth_router.post("/me/verify-password", status_code=204)
+def verify_profile_password(data: PasswordConfirmation, user: CurrentUser):
+    member.require_current_password(user, data.password.get_secret_value())
+
+
+@auth_router.put("/me", response_model=MemberResponse)
+def update_me(data: ProfileUpdateRequest, user: CurrentUser, db: DbSession, response: Response):
+    member.require_current_password(user, data.password.get_secret_value())
+    user.email = data.email
+    user.phone = data.phone
+    db.commit()
     response.headers["Cache-Control"] = "no-store"
     return user
 

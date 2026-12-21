@@ -15,9 +15,11 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     const token = sessionStorage.getItem(ACCESS_TOKEN_KEY);
+    const profileUpdate = (error.config?.url === "/auth/me" && error.config?.method === "put") ||
+      error.config?.url === "/auth/me/verify-password";
     if (
       error.response?.status === 401 && token &&
-      !error.config?.url?.startsWith("/auth/") &&
+      (profileUpdate || !error.config?.url?.startsWith("/auth/")) &&
       error.config?.headers?.Authorization === `Bearer ${token}`
     ) {
       sessionStorage.removeItem(ACCESS_TOKEN_KEY);
