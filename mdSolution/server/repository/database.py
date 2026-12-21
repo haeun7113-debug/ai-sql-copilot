@@ -8,7 +8,7 @@ database_url = URL.create(
     username=settings.oracle_user,
     password=settings.oracle_password,
     host="localhost",
-    port=1522,
+    port=1521,
     query={"service_name": "XEPDB1"},
 )
 
