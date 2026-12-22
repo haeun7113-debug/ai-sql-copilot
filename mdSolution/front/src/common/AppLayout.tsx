@@ -1,10 +1,11 @@
 import { isAxiosError } from "axios";
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { ROLE_LABELS, verifyCurrentPassword } from "../apis/memberApi";
 import { useSession } from "../hooks/useSession";
 import { getErrorMessage } from "../utils/getErrorMessage";
+import AiChatWidget from "./AiChatWidget";
 
 // 상단 메뉴 : 현재 보고 있는 메뉴면 강조
 const navClass = ({ isActive }: { isActive: boolean }) =>
@@ -15,6 +16,9 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
 const AppLayout = () => {
   const { member, loading, signOut, saveProfile } = useSession();
   const navigate = useNavigate();
+  const path = useLocation().pathname.toLowerCase();
+  const showChatWidget = path === "/" || ["/dict/forbiddenword", "/dict/words", "/dict/terms", "/dict/schema", "/dict/erd"]
+    .some((base) => path === base || path.startsWith(`${base}/`));
   const isMaster = member?.auth === "M";
   const isStaff = isMaster || member?.auth === "D";
   const [signingOut, setSigningOut] = useState(false);
@@ -204,6 +208,8 @@ const AppLayout = () => {
         {/* URL 에 따라 달라질 부분 */}
         <Outlet />
       </main>
+
+      {showChatWidget && <AiChatWidget />}
 
       {/* Footer */}
       <footer className="mt-20 border-t border-slate-200 bg-white">
