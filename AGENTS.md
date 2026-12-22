@@ -4,4 +4,7 @@
 - 공통 main.py, App.tsx, AppLayout.tsx, query_pipeline.py, DB 설정, lock 파일은 팀 합의 후 수정한다.
 - AI 학습·추론 환경은 mdSolution/ai에서 독립 관리한다. 가중치와 민감 데이터는 Git에 올리지 않는다.
 - 인증·권한·SQL 검증·읽기 전용 연결 구현 전에는 실제 SQL 실행 및 외부 공개 금지.
-- 기능별 feature 브랜치에서 작업하여 develop 대상 PR, 검토 후 main에 병합한다.
+
+## 프로젝트 문서 갱신
+- 코드나 설정을 추가·수정하는 작업에는 [프로젝트 구조 및 코드 역할](docs/project_structure.md) 갱신을 포함한다. 변경한 경로와 역할을 해당 항목에 반영하고, 호출 흐름이나 구현 상태가 바뀌었으면 관련 설명도 같은 변경에 반영한다.
+

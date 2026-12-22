@@ -1,0 +1,244 @@
+# 프로젝트 구조 및 코드 역할
+
+메타데이터 표준 사전, 스키마 관리, 회원 관리, 게시판 및 AI SQL Copilot 프로젝트.
+
+## 1. 전체 저장소 구조
+
+```text
+ai_compilot/
+├── .github/                    # PR 템플릿
+├── data/
+│   ├── raw/                    # 원천 데이터
+│   ├── processed/              # 전처리 데이터
+│   ├── training/               # AI 모델별 학습 데이터
+│   └── evaluation/             # 모델 평가 데이터
+├── docs/                       # 프로젝트 설계 및 개발 문서
+├── mdSolution/
+│   ├── front/                  # React + TypeScript 프론트엔드
+│   ├── server/                 # FastAPI + Oracle 백엔드
+│   └── ai/                     # AI 모델 학습 및 추론
+├── .gitignore                  # Git 추적 제외 설정
+├── AGENTS.md                   # 공통 개발 규칙
+└── README.md                   # 프로젝트 소개 및 실행 방법
+```
+
+## 2. 프론트엔드 구조
+
+```text
+mdSolution/front/
+├── public/                     # 이미지 및 정적 리소스
+├── src/
+│   ├── apis/                   # 백엔드 API 호출
+│   │   ├── axiosInstance.ts    # 공통 HTTP 요청 및 인증 토큰
+│   │   ├── memberApi.ts        # 회원가입, 로그인, 회원 관리
+│   │   ├── noticeApi.ts        # 공지사항
+│   │   ├── freeBoardApi.ts     # 자유게시판
+│   │   ├── forbiddenWordApi.ts # 금칙어 관리
+│   │   ├── wordApi.ts          # 표준 단어 관리
+│   │   ├── termApi.ts          # 표준 용어 관리
+│   │   ├── commonCodeApi.ts    # 공통코드 조회
+│   │   ├── schemaCompareApi.ts # 스키마 조회 및 비교
+│   │   └── aiChatApi.ts        # AI 질문 요청
+│   ├── common/                 # 공통 화면 및 기능
+│   │   ├── AppLayout.tsx       # 전체 레이아웃 및 메뉴
+│   │   ├── Home.tsx            # 메인페이지
+│   │   ├── HomeBackground.tsx  # 메인페이지 배경
+│   │   ├── SessionProvider.tsx # 로그인 상태 관리
+│   │   ├── RequireRole.tsx     # 회원별 접근 권한
+│   │   ├── AiChatWidget.tsx    # 플로팅 AI 채팅 UI (서버 미연동)
+│   │   ├── AiChatWidget.css    # 플로팅 채팅 스타일
+│   │   └── buttonStyles.ts     # 공통 버튼 스타일
+│   ├── components/             # 재사용 UI 컴포넌트
+│   │   ├── Pagination.tsx      # 페이지네이션
+│   │   ├── WordForm.tsx        # 표준 단어 입력 폼
+│   │   ├── ForbiddenWordForm.tsx # 금칙어 입력 폼
+│   │   ├── ai/                 # AI 채팅 컴포넌트 (예정)
+│   │   ├── sql/                # SQL 출력 및 검증 UI
+│   │   └── chart/              # 데이터 표 및 차트 UI
+│   ├── hooks/                  # 사용자 동작 및 상태 관리
+│   │   ├── useSession.ts       # 로그인 상태 조회
+│   │   └── useAiChat.ts        # AI 채팅 Mock 요청 상태
+│   ├── pages/                  # 기능별 페이지
+│   │   ├── Auth/               # 로그인 및 회원가입
+│   │   │   └── MemberForm.tsx   # 회원 입력 화면
+│   │   ├── Admin/              # 관리자 화면
+│   │   │   ├── MemberManager.tsx  # 회원 관리
+│   │   │   └── AiModelManager.tsx # AI 모델 관리 (예정)
+│   │   ├── Notice/             # 공지사항
+│   │   ├── FreeBoard/          # 자유게시판
+│   │   ├── ForbiddenWord/      # 금칙어 사전
+│   │   ├── Word/               # 표준 단어
+│   │   ├── Term/               # 표준 용어
+│   │   ├── Schema/             # 스키마 비교 및 ERD
+│   │   │   ├── SchemaCompare.tsx # 스키마 비교
+│   │   │   └── erd.tsx         # ERD 화면
+│   │   ├── AiChat/             # AI 채팅 (Mock)
+│   │   ├── Sql/                # SQL 조회 기록 (예정)
+│   │   ├── Analysis/           # 데이터 분석 (예정)
+│   │   └── Report/             # 분석 보고서 (예정)
+│   ├── types/                  # 데이터 타입 정의
+│   ├── utils/                  # 날짜 및 오류 메시지 처리
+│   ├── App.tsx                 # 페이지 라우팅
+│   ├── App.css                 # 애플리케이션 스타일
+│   ├── index.css               # 전역 스타일
+│   └── main.tsx                # 프론트엔드 진입점
+├── index.html
+├── package.json                # 패키지 및 실행 명령어
+├── package-lock.json           # 패키지 버전 관리
+├── vite.config.ts              # Vite 설정
+├── tsconfig*.json              # TypeScript 설정
+└── eslint.config.js            # 코드 검사 설정
+```
+
+## 3. 백엔드 구조
+
+```text
+mdSolution/server/
+├── alembic/                    # DB 마이그레이션
+├── clients/
+│   ├── inference_client.py     # AI 추론 서버 연동 (예정)
+│   └── vector_client.py        # 벡터 검색 연동 (예정)
+├── core/
+│   ├── config.py               # 환경변수 설정
+│   ├── security.py             # 인증 및 권한 검증
+│   ├── lifespan.py             # 서버 시작 및 종료 관리
+│   └── ai_config.py            # AI 서버 연결 설정
+├── exceptions/                 # 기능별 예외 처리
+├── pipelines/
+│   └── query_pipeline.py       # AI 질문 처리 흐름 (Mock)
+├── repository/
+│   ├── database.py             # Oracle DB 연결 및 세션
+│   ├── readonly_database.py    # AI SQL 읽기 전용 연결 (예정)
+│   └── models/                 # DB 테이블 ORM 모델
+│       ├── member.py           # 회원, 세션, 게시글 소유권
+│       ├── notice.py           # 공지사항
+│       ├── free_board.py       # 자유게시판
+│       ├── forbiddenWord_model.py # 금칙어
+│       ├── word.py             # 표준 단어
+│       ├── term.py             # 표준 용어
+│       ├── common_code.py      # 공통코드
+│       ├── schema_model.py     # 스키마 정보
+│       ├── schema_history.py   # 스키마 변경 이력 (예정)
+│       ├── business_rule.py    # 업무 규칙 (예정)
+│       ├── conversation.py     # AI 대화 (예정)
+│       ├── message.py          # AI 메시지 (예정)
+│       ├── ai_feedback.py      # AI 피드백 (예정)
+│       ├── ai_model.py         # AI 모델 정보 (예정)
+│       ├── query_log.py        # SQL 실행 기록 (예정)
+│       ├── sql_validation.py   # SQL 검증 결과 (예정)
+│       ├── analysis_result.py  # 분석 결과 (예정)
+│       └── report.py           # 분석 보고서 (예정)
+├── routers/                    # API 요청 진입점
+│   ├── member_router.py        # 회원 및 권한 관리
+│   ├── notice_router.py        # 공지사항
+│   ├── free_board_router.py    # 자유게시판
+│   ├── forbiddenWord_router.py # 금칙어
+│   ├── word_router.py          # 표준 단어
+│   ├── term_router.py          # 표준 용어
+│   ├── commonCode_router.py    # 공통코드
+│   ├── schemaInfo_router.py    # 스키마 및 ERD
+│   ├── aiChat_router.py        # AI 채팅 (Mock)
+│   ├── retrieval_router.py     # AI 검색 (예정)
+│   ├── sql_router.py           # SQL 생성·검증·실행 (예정)
+│   ├── analysis_router.py      # 데이터 분석 (예정)
+│   └── report_router.py        # 보고서 생성 (예정)
+├── schemas/                    # Pydantic 요청·응답 형식
+├── services/                   # 기능별 업무 로직
+│   ├── member.py               # 회원 및 인증 처리
+│   ├── notice.py               # 공지사항 처리
+│   ├── free_board.py           # 자유게시판 처리
+│   ├── forbiddenWord_service.py # 금칙어 처리
+│   ├── word.py                 # 표준 단어 처리
+│   ├── term.py                 # 표준 용어 처리
+│   ├── commonCode.py           # 공통코드 처리
+│   ├── schemaInfo_service.py   # 스키마 수집 및 비교
+│   ├── conversation_service.py # 대화 문맥 관리 (예정)
+│   ├── intent_service.py       # 자연어 질문 분석 (예정)
+│   ├── metadata_service.py     # 메타데이터 연동 (예정)
+│   ├── embedding_service.py    # 임베딩 생성 (예정)
+│   ├── retrieval_service.py    # RAG 검색 (예정)
+│   ├── rerank_service.py       # 검색 결과 재순위화 (예정)
+│   ├── sql_generator.py        # SQL 생성 (예정)
+│   ├── sql_validator.py        # SQL 검증 (예정)
+│   ├── sql_repair_service.py   # SQL 오류 수정 (예정)
+│   ├── sql_executor.py         # SQL 실행 (예정)
+│   ├── analysis_service.py     # 데이터 분석 (예정)
+│   ├── chart_service.py        # 차트 생성 설정 (예정)
+│   └── report_service.py       # 보고서 생성 (예정)
+├── tests/
+│   ├── test_member.py          # 회원 기능 테스트
+│   └── test_ai_mock.py         # AI Mock 테스트
+├── .env.example                # 환경변수 예시
+├── .python-version             # Python 버전
+├── alembic.ini                 # 마이그레이션 설정
+├── main.py                     # FastAPI 서버 진입점
+├── pyproject.toml              # Python 의존성
+└── uv.lock                     # 패키지 버전 관리
+```
+
+## 4. AI 구조
+
+```text
+mdSolution/ai/
+├── embedding/                  # 메타데이터 임베딩 (예정)
+├── intent/                     # 자연어 질문 의도 분석 (예정)
+├── reranker/                   # 검색 결과 재순위화 (예정)
+├── text_to_sql/                # 자연어 SQL 생성 (예정)
+├── sql_repair/                 # SQL 오류 수정 (예정)
+├── analysis_report/            # 데이터 분석 및 보고서 (예정)
+├── common/
+│   ├── interfaces.py           # 공통 모델 추론 인터페이스
+│   └── model_loader.py         # AI 모델 로딩 위치
+├── serving/
+│   ├── main.py                 # 독립 AI 추론 API 서버 (틀)
+│   └── registry.py             # AI 모델 후보 목록
+├── checkpoints/                # 학습된 가중치 저장
+├── pyproject.toml              # AI 환경 의존성
+└── README.md                   # AI 학습 및 실행 안내
+```
+
+### 모델별 공통 내부 구조 (구현 예정)
+
+```text
+각 AI 기능 폴더/
+├── __init__.py                 # Python 패키지 정의
+├── preprocess.py               # 학습 데이터 전처리
+├── train.py                    # AI 모델 학습
+├── evaluate.py                 # 모델 성능 평가
+└── inference.py                # 학습된 모델 추론
+```
+
+## 5. 데이터 구조
+
+```text
+data/
+├── raw/                        # 원천 데이터
+├── processed/                  # 가공된 데이터
+├── training/
+│   ├── embedding/
+│   ├── intent/
+│   ├── reranker/
+│   ├── text_to_sql/
+│   ├── sql_repair/
+│   └── analysis_report/
+└── evaluation/                 # 모델 성능 평가 데이터
+```
+
+## 6. 문서 구조
+
+```text
+docs/
+├── project_structure.md        # 프로젝트 구조 및 코드 역할
+├── project_plan.md             # 프로젝트 목적 및 기능
+├── role_assignment.md          # 팀원 역할 및 AI 모델
+├── api_spec.md                 # API 명세
+├── ai_interfaces.md            # AI 모델 입출력 규격
+└── database_plan.md            # 데이터베이스 설계
+```
+
+## 7. 개발 규칙
+
+- 기존 폴더 및 파일을 임의로 삭제하거나 이동하지 않는다.
+- 신규 기능은 기존 구조에 맞추어 추가한다.
+- 환경변수, 모델 가중치, 민감 데이터는 GitHub에 업로드하지 않는다.
+- 기능 추가 및 구조 변경 시 관련 문서를 갱신한다.
