@@ -4,10 +4,10 @@ from fastapi import APIRouter, Depends, Path, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 
 from core.security import CurrentUser, DbSession, get_credential_hash, require_master
-from repository.models.member import UserSession
+from repository.models.member import User, UserSession
 from services.email_verification import change_email, issue_code
 from schemas.member import (
     LoginRequest, LoginResponse, MemberListResponse, MemberResponse, PasswordConfirmation,
@@ -40,6 +40,15 @@ admin_users_router = APIRouter(
 @auth_router.post("/signup", status_code=201, response_model=MemberResponse)
 def signup(data: SignupRequest, db: DbSession):
     return member.signup(db, data)
+
+
+@auth_router.get("/check-id")
+def check_id(user_id: Annotated[str, Query(min_length=1, max_length=50)], db: DbSession):
+    normalized = user_id.strip()
+    if not normalized or len(normalized.encode("utf-8")) > 50:
+        return {"available": False}
+    existing = db.scalar(select(User.id).where(User.user_id == normalized).limit(1))
+    return {"available": existing is None}
 
 
 @auth_router.post("/login", response_model=LoginResponse)

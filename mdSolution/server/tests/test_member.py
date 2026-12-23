@@ -83,6 +83,17 @@ class MemberTests(unittest.TestCase):
         self.assertEqual(result.status_code, 200, result.text)
         return {"Authorization": f"Bearer {result.json()['access_token']}"}
 
+    def test_check_id_and_signup_race(self):
+        response = self.client.get("/auth/check-id", params={"user_id": " member "})
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["available"])
+        self.assertEqual(self.signup().status_code, 201)
+        self.assertFalse(self.client.get("/auth/check-id", params={"user_id": " member "}).json()["available"])
+        self.assertEqual(self.signup().status_code, 409)
+        self.assertFalse(self.client.get("/auth/check-id", params={"user_id": "   "}).json()["available"])
+        self.assertFalse(self.client.get("/auth/check-id", params={"user_id": "가" * 20}).json()["available"])
+        self.assertEqual(self.client.get("/auth/check-id", params={"user_id": ""}).status_code, 422)
+
     def test_signup_and_sessions(self):
         result = self.signup()
         self.assertEqual(result.status_code, 201, result.text)
