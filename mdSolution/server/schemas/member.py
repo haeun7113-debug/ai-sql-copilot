@@ -1,7 +1,15 @@
 import re
 from typing import Literal, Self
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, SecretStr, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    SecretStr,
+    field_validator,
+    model_validator,
+)
 
 Role = Literal["M", "D", "C"]
 AssignableRole = Literal["C", "D"]

@@ -19,16 +19,12 @@ const ForbiddenWordEdit = () => {
 
   const onUpdate = async (targetForbiddenWord: ForbiddenWordUpSert) => {
     if (!id) return;
-    try {
-      const result = await updateForbiddenWord(id, targetForbiddenWord);
-      console.log("수정된 금지어", result);
-      navigate({
-        pathname: `dict/forbiddenWord/${id}`,
-        search: `?page=${currentPage}&size=${size}`,
-      });
-    } catch (error) {
-      console.log(error);
-    }
+    const result = await updateForbiddenWord(id, targetForbiddenWord);
+    console.log("수정된 금지어", result);
+    navigate({
+      pathname: "/dict/forbiddenWord",
+      search: `?page=${currentPage}&size=${size}`,
+    });
   };
 
   if (loading) {

@@ -4,11 +4,18 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 
-from schemas.forbiddenWord import ForbiddenWordUpSert, ForbiddenWordListReturn, ForbiddenWordReturn
-from services.forbiddenWord_service import (select_all, create, select_one, update)
+from schemas.forbiddenWord import (
+    ForbiddenWordUpSert,
+    ForbiddenWordListReturn,
+    ForbiddenWordReturn,
+)
+from services.forbiddenWord_service import select_all, create, select_one, update
 from repository.database import get_db
 from repository.models.forbiddenWord_model import ForbiddenWord
-from exceptions.forbiddenWord_exception import ForbiddenWordCreateException, ForbiddenWordNotFoundException
+from exceptions.forbiddenWord_exception import (
+    ForbiddenWordCreateException,
+    ForbiddenWordNotFoundException,
+)
 
 forbiddenWord_router = APIRouter(tags=["ForbiddenWord"])
 
@@ -25,8 +32,12 @@ async def get_forbiddenWords(
     result = select_all(db=db, page=page, size=size, criteria=criteria, keyword=keyword)
     return result
 
+
 # 하나 추가 : POST+ http://localhost:8000/dict/forbiddenWords
-@forbiddenWord_router.post("", response_model=ForbiddenWordUpSert)
+@forbiddenWord_router.post(
+    "",
+    response_model=ForbiddenWordUpSert,
+)
 async def post_forbiddenWord(
     data: ForbiddenWordUpSert,
     db: Session = Depends(get_db),
@@ -42,12 +53,10 @@ async def post_forbiddenWord(
 
     return {"message": f"{new_forbiddenWord.id}번이 삽입되었습니다"}
 
+
 # # 하나만 조회 : GET+ http://localhost:8000/dict/forbiddenWord/{id}
 @forbiddenWord_router.get("/{id}", response_model=ForbiddenWordReturn)
-async def get_forbiddenWord(
-    id: int,
-    db: Session = Depends(get_db)
-):
+async def get_forbiddenWord(id: int, db: Session = Depends(get_db)):
     try:
         forbiddenWord = select_one(db=db, id=id)
     except ForbiddenWordNotFoundException:
@@ -55,19 +64,18 @@ async def get_forbiddenWord(
             status_code=status.HTTP_404_NOT_FOUND, detail="찾는 금지어가 없습니다."
         )
     return forbiddenWord
-  
+
 
 # 하나만 수정 : PUT+ http://localhost:8000/boards/1 + 수정데이터
-@forbiddenWord_router.put("/{id}", response_model=dict)
+@forbiddenWord_router.put(
+    "/{id}",
+    response_model=dict,
+)
 async def put_forbiddenWord(
-    id: int,
-    data: ForbiddenWordUpSert,
-    db: Session = Depends(get_db)
+    id: int, data: ForbiddenWordUpSert, db: Session = Depends(get_db)
 ):
     try:
-        target_id = update(
-            db=db, id=id, data=data
-        )
+        target_id = update(db=db, id=id, data=data)
     except ForbiddenWordNotFoundException:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="찾는 금지어가 없습니다."

@@ -13,7 +13,6 @@ from exceptions.term import (
     LastWordNotDomain,
 )
 
-
 term_router = APIRouter(tags=["Terms"])
 
 # TODO: 위 auth_router 는 user_router 복붙 흔적 -> term_router = APIRouter(tags=["Terms"]) 로 바꾸기
@@ -48,7 +47,10 @@ async def get_terms(
 
 # 일단 용어 생성 POST 만 먼저 구현하기
 # 프론트에서 단어를 조합하여 용어를 만들면 서버에서 그거 리턴해주기
-@term_router.post("", response_model=TermReturn)
+@term_router.post(
+    "",
+    response_model=TermReturn,
+)
 async def post_term(data: TermCreate, db: Session = Depends(get_db)):
     try:
         # new_term = create_term(db=db, data=data)

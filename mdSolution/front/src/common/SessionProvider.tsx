@@ -1,8 +1,15 @@
+
 import axios from "axios";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { ACCESS_TOKEN_KEY } from "../apis/axiosInstance";
-import { changeEmail, getCurrentMember, login, logout, updatePhone } from "../apis/memberApi";
+import {
+  changeEmail,
+  getCurrentMember,
+  login,
+  logout,
+  updatePhone,
+} from "../apis/memberApi";
 import type { Member } from "../apis/memberApi";
 import { SessionContext } from "../hooks/useSession";
 import { getErrorMessage } from "../utils/getErrorMessage";
@@ -19,23 +26,34 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
 
     async function refreshSession(checkAccess = false) {
       const token = sessionStorage.getItem(ACCESS_TOKEN_KEY);
+
       if (!token || token === checkingToken) return;
+
       checkingToken = token;
+
       if (checkAccess) setCheckingAccess(true);
+
       try {
         const account = await getCurrentMember();
+
         if (active && sessionStorage.getItem(ACCESS_TOKEN_KEY) === token) {
           setMember(account);
           setError("");
         }
       } catch (reason) {
         const currentToken = sessionStorage.getItem(ACCESS_TOKEN_KEY);
+
         if (!active || (currentToken && currentToken !== token)) return;
-        const status = axios.isAxiosError(reason) ? reason.response?.status : undefined;
+
+        const status = axios.isAxiosError(reason)
+          ? reason.response?.status
+          : undefined;
+
         if (status === 401 || status === 403) {
           sessionStorage.removeItem(ACCESS_TOKEN_KEY);
           setMember(null);
         }
+
         setError(getErrorMessage(reason));
       } finally {
         if (active && checkingToken === token) {
@@ -46,9 +64,14 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    const checkOnFocus = () => { void refreshSession(true); };
+    const checkOnFocus = () => {
+      void refreshSession(true);
+    };
+
     void refreshSession();
+
     window.addEventListener("focus", checkOnFocus);
+
     return () => {
       active = false;
       window.removeEventListener("focus", checkOnFocus);
@@ -56,12 +79,19 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signIn = async (id: string, password: string) => {
-    sessionStorage.setItem(ACCESS_TOKEN_KEY, await login(id, password));
+    setMember(null);
+
+    sessionStorage.setItem(
+      ACCESS_TOKEN_KEY,
+      await login(id, password)
+    );
+
     try {
       setMember(await getCurrentMember());
       setError("");
     } catch (reason) {
       sessionStorage.removeItem(ACCESS_TOKEN_KEY);
+      setMember(null);
       throw reason;
     }
   };
@@ -70,8 +100,12 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
     try {
       await logout();
     } catch (reason) {
-      if (!axios.isAxiosError(reason) || reason.response?.status !== 401) throw reason;
+      if (
+        !axios.isAxiosError(reason) ||
+        reason.response?.status !== 401
+      ) throw reason;
     }
+
     sessionStorage.removeItem(ACCESS_TOKEN_KEY);
     setMember(null);
     setError("");
@@ -86,7 +120,18 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <SessionContext.Provider value={{ member, loading, checkingAccess, error, signIn, signOut, savePhone, saveEmail }}>
+    <SessionContext.Provider
+      value={{
+        member,
+        loading,
+        checkingAccess,
+        error,
+        signIn,
+        signOut,
+        savePhone,
+        saveEmail,
+      }}
+    >
       {children}
     </SessionContext.Provider>
   );

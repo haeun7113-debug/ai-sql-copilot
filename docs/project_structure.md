@@ -1,5 +1,23 @@
 # 프로젝트 구조 및 코드 역할
 
+## 회원 등급별 접근 정책
+
+TB_USER.AUTH의 M은 마스터, D는 개발자, C는 일반 사용자다.
+
+| 기능 | 허용 등급 |
+|---|---|
+| 내 정보, AI 채팅·SQL 이력·분석·보고서, 공지 조회, 자유게시판 | M, D, C |
+| 금지어·표준 단어·표준 용어 관리, 스키마 정보, ERD, AI 모델 관리 화면 | M, D |
+| 회원 관리와 등급 변경, 공지 등록·수정·삭제 | M |
+
+- mdSolution/front/src 기준으로 common/SessionProvider.tsx가 회원 정보를 관리하고 hooks/useSession.ts의 getMenuAccess가 common/AppLayout.tsx와 common/Home.tsx의 메뉴 표시를 결정한다. App.tsx와 common/RequireRole.tsx가 직접 URL 접근을 제한한다.
+- pages/Admin/MemberManager.tsx는 apis/memberApi.ts를 통해 회원을 조회하고 C와 D 사이의 등급을 변경한다.
+- pages/ForbiddenWord/ForbiddenWordList.tsx, pages/Word/WordList.tsx와 WordDetail.tsx, pages/Term/TermList.tsx와 TermWrite.tsx는 개발자 메뉴 안에서 등록·수정 경로를 제공한다. components/WordForm.tsx와 pages/Schema/SchemaCompare.tsx는 입력 검증과 중복 수집 방지를 유지한다.
+- pages/ForbiddenWord/ForbiddenWordWrite.tsx와 ForbiddenWordEdit.tsx는 저장 성공 시 목록으로 이동한다. 실패 시 components/ForbiddenWordForm.tsx가 오류를 안내하고 입력 화면을 유지한다.
+- mdSolution/server 기준으로 core/security.py는 repository/models/member.py의 회원과 세션 정보 및 schemas/member.py의 등급 정의를 사용한다. routers/member_router.py에서 마스터만 회원 등급을 변경하며 services/member.py는 변경 대상의 최신 정보를 확인하고 등급 변경 시 기존 세션을 만료시킨다.
+- main.py는 routers/forbiddenWord_router.py, word_router.py, term_router.py, schemaInfo_router.py의 조회와 변경 요청에 require_developer를 적용한다. 자유게시판 수정·삭제는 기존 소유권 검사도 적용한다.
+- tests/test_member.py의 RoleAccessTests는 인증 정보와 DB 의존성, 삭제·수집 함수를 대체해 등급별 API 접근을 검증한다.
+
 ## 회원가입 및 내정보 입력 흐름
 
 - `mdSolution/front/src/pages/Auth/ProfilePage.css`: 내정보 카드, 연락처와 변경 버튼 정렬, 권한 배지, 모바일 배치 및 입력 포커스 스타일을 관리한다. 조회 상태의 기존 전화번호에도 `formatPhone`을 적용한다.

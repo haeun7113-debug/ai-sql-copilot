@@ -1,7 +1,14 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { changeRole, getMembers, ROLE_LABELS } from "../../apis/memberApi";
-import type { Role } from "../../apis/memberApi";
+import {
+  changeRole,
+  getMembers,
+  ROLE_LABELS,
+} from "../../apis/memberApi";
+
+import type {
+  Role,
+} from "../../apis/memberApi";
 import { BUTTON_BLUE, BUTTON_WHITE } from "../../common/buttonStyles";
 import { getErrorMessage } from "../../utils/getErrorMessage";
 

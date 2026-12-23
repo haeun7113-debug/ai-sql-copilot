@@ -1,3 +1,4 @@
+
 import { createContext, useContext } from "react";
 import type { Member } from "../apis/memberApi";
 
@@ -19,7 +20,6 @@ export function useSession() {
   if (!session) throw new Error("SessionProvider가 필요합니다.");
   return session;
 }
-
 
 export function getMenuAccess(member: Member | null, checking: boolean) {
   const auth = checking ? null : member?.auth;

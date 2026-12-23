@@ -16,15 +16,10 @@ const ForbiddenWordWrite = () => {
       return;
     }
 
-    try {
-      alert("금지어 단어 등록2");
-      // 입력에 대한 결과
-      const result = await putForbiddenWord(forbiddenWord);
-      console.log(result);
-      navigate(`/dict/forbiddenWord?page=${1}&size=${size}`);
-    } catch (error) {
-      console.log(error);
-    }
+    // 입력에 대한 결과
+    const result = await putForbiddenWord(forbiddenWord);
+    console.log(result);
+    navigate(`/dict/forbiddenWord?page=${1}&size=${size}`);
   };
 
   return (

@@ -45,13 +45,11 @@ const ForbiddenWordForm = ({
         onSubmit={async (e) => {
           e.preventDefault();
 
-            try {
-              await onSubmit(form);
-              navigate("/dict/forbiddenWord");
-            } catch (error) {
-              alert("저장에 실패했습니다.");
-            }
-          
+          try {
+            await onSubmit(form);
+          } catch {
+            alert("저장에 실패했습니다.");
+          }
         }}
         className="rounded-xl border border-slate-200 bg-white p-8"
       >

@@ -26,7 +26,6 @@ from exceptions.word import (
     DSizeRequired,
 )
 
-
 # 웹페이지에서 구현하고 싶은 기능
 
 # 목록 + 페이지네이션
@@ -117,7 +116,10 @@ async def get_word(id: int, db: Session = Depends(get_db)):
 
 # 등록 : POST + /words
 # POST + http://localhost:8000/dict/words
-@word_router.post("", response_model=dict)
+@word_router.post(
+    "",
+    response_model=dict,
+)
 async def post_word(data: WordCreate, db: Session = Depends(get_db)):
     try:
         new_word = create(db=db, data=data)
@@ -145,7 +147,10 @@ async def post_word(data: WordCreate, db: Session = Depends(get_db)):
 
 # 수정 : PUT + /words/{id}
 # PUT + http://localhost:8000/dict/words/{id}
-@word_router.put("/{id}", response_model=dict)
+@word_router.put(
+    "/{id}",
+    response_model=dict,
+)
 async def put_word(id: int, updated_word: WordUpdate, db: Session = Depends(get_db)):
     try:
         target_word_id = update(db=db, id=id, data=updated_word)
@@ -179,7 +184,10 @@ async def put_word(id: int, updated_word: WordUpdate, db: Session = Depends(get_
 
 
 # 삭제 : DELETE + /words/{id}
-@word_router.delete("/{id}", response_model=dict)
+@word_router.delete(
+    "/{id}",
+    response_model=dict,
+)
 async def delete_word(id: int, db: Session = Depends(get_db)):
     try:
         target_word_id = delete(db=db, id=id)

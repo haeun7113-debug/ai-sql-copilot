@@ -10,9 +10,18 @@ from core.security import CurrentUser, DbSession, get_credential_hash, require_m
 from repository.models.member import User, UserSession
 from services.email_verification import change_email, issue_code
 from schemas.member import (
-    LoginRequest, LoginResponse, MemberListResponse, MemberResponse, PasswordConfirmation,
-    EmailChangeRequest, EmailCodeRequest, PasswordChangeRequest, PhoneUpdateRequest,
-    Role, RoleChange, SignupRequest,
+    LoginRequest,
+    LoginResponse,
+    MemberListResponse,
+    MemberResponse,
+    PasswordConfirmation,
+    EmailChangeRequest,
+    EmailCodeRequest,
+    PasswordChangeRequest,
+    PhoneUpdateRequest,
+    Role,
+    RoleChange,
+    SignupRequest,
 )
 from services import member
 
@@ -25,7 +34,9 @@ class AuthRoute(APIRoute):
             try:
                 return await handler(request)
             except RequestValidationError as exc:
-                errors = [{"loc": error["loc"], "msg": error["msg"]} for error in exc.errors()]
+                errors = [
+                    {"loc": error["loc"], "msg": error["msg"]} for error in exc.errors()
+                ]
                 return JSONResponse(status_code=422, content={"detail": errors})
 
         return handle
@@ -43,7 +54,9 @@ def signup(data: SignupRequest, db: DbSession):
 
 
 @auth_router.get("/check-id")
-def check_id(user_id: Annotated[str, Query(min_length=1, max_length=50)], db: DbSession):
+def check_id(
+    user_id: Annotated[str, Query(min_length=1, max_length=50)], db: DbSession
+):
     normalized = user_id.strip()
     if not normalized or len(normalized.encode("utf-8")) > 50:
         return {"available": False}
@@ -69,7 +82,9 @@ def verify_profile_password(data: PasswordConfirmation, user: CurrentUser):
 
 
 @auth_router.put("/me", response_model=MemberResponse)
-def update_me(data: PhoneUpdateRequest, user: CurrentUser, db: DbSession, response: Response):
+def update_me(
+    data: PhoneUpdateRequest, user: CurrentUser, db: DbSession, response: Response
+):
     user.phone = data.phone
     db.commit()
     response.headers["Cache-Control"] = "no-store"
@@ -78,9 +93,13 @@ def update_me(data: PhoneUpdateRequest, user: CurrentUser, db: DbSession, respon
 
 @auth_router.post("/me/password", status_code=204)
 def change_password(data: PasswordChangeRequest, user: CurrentUser, db: DbSession):
-    locked_user = db.get(type(user), user.id, with_for_update=True, populate_existing=True)
+    locked_user = db.get(
+        type(user), user.id, with_for_update=True, populate_existing=True
+    )
     member.require_current_password(locked_user, data.password.get_secret_value())
-    locked_user.user_pw = member.password_hash.hash(data.new_password.get_secret_value())
+    locked_user.user_pw = member.password_hash.hash(
+        data.new_password.get_secret_value()
+    )
     db.commit()
 
 
@@ -90,14 +109,18 @@ def send_email_code(data: EmailCodeRequest, user: CurrentUser, db: DbSession):
 
 
 @auth_router.post("/me/email/change", response_model=MemberResponse)
-def update_email(data: EmailChangeRequest, user: CurrentUser, db: DbSession, response: Response):
+def update_email(
+    data: EmailChangeRequest, user: CurrentUser, db: DbSession, response: Response
+):
     updated = change_email(db, user, str(data.email), data.code)
     response.headers["Cache-Control"] = "no-store"
     return updated
 
 
 @auth_router.post("/logout", status_code=204)
-def logout(db: DbSession, credential_hash: Annotated[str, Depends(get_credential_hash)]):
+def logout(
+    db: DbSession, credential_hash: Annotated[str, Depends(get_credential_hash)]
+):
     db.execute(delete(UserSession).where(UserSession.token_hash == credential_hash))
     db.commit()
 
@@ -114,5 +137,7 @@ def get_members(
 
 
 @admin_users_router.patch("/{id}/role", response_model=MemberResponse)
-def update_role(id: Annotated[int, Path(ge=1, le=9_999_999_999)], data: RoleChange, db: DbSession):
+def update_role(
+    id: Annotated[int, Path(ge=1, le=9_999_999_999)], data: RoleChange, db: DbSession
+):
     return member.change_role(db, id, data.auth)

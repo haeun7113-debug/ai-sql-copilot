@@ -29,6 +29,39 @@ def sqlite_varchar(type_, compiler, **kw):
     return compiler.visit_VARCHAR(type_, **kw)
 
 
+class RoleAccessTests(unittest.TestCase):
+    def test_dictionary_access_by_role(self):
+        from core.security import get_current_user
+
+        # 역할 검사는 실제 라우터에서 실행하고 인증 및 데이터 접근만 대체한다.
+        with patch.dict(app.dependency_overrides, {get_db: lambda: None}), \
+                patch("routers.schemaInfo_router.insert_schema_info", return_value={}) as collect, \
+                patch("routers.word_router.delete", return_value=1) as remove, \
+                TestClient(app) as client:
+            actions = [
+                ("POST", "/dict/forbiddenWord"),
+                ("PUT", "/dict/forbiddenWord/1"),
+                ("POST", "/dict/words"),
+                ("PUT", "/dict/words/1"),
+                ("DELETE", "/dict/words/1"),
+                ("POST", "/dict/terms"),
+                ("POST", "/schemaInfo/collect"),
+            ]
+            for role in (None, "C", "D", "M"):
+                if role:
+                    user = User(auth=role)
+                    app.dependency_overrides[get_current_user] = lambda: user
+                for method, url in actions:
+                    # 허용된 요청 중 본문이 필요한 경우에만 입력 검증(422)에 도달한다.
+                    allowed = 200 if method == "DELETE" or url.endswith("/collect") else 422
+                    expected = {None: 401, "C": 403}.get(role, allowed)
+                    with self.subTest(role=role, method=method, url=url):
+                        response = client.request(method, url)
+                        self.assertEqual(response.status_code, expected)
+            self.assertEqual(collect.call_count, 2)
+            self.assertEqual(remove.call_count, 2)
+
+
 class MemberTests(unittest.TestCase):
     password = "examplePassword!1"
 

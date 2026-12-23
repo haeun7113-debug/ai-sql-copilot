@@ -34,7 +34,9 @@ def validate_role(db: Session, auth: str | None) -> None:
     if auth not in ROLES:
         raise HTTPException(403, "유효한 회원 권한이 없습니다.")
     if auth == "M":
-        masters = db.scalar(select(func.count()).select_from(User).where(User.auth == "M"))
+        masters = db.scalar(
+            select(func.count()).select_from(User).where(User.auth == "M")
+        )
         if masters != 1:
             raise HTTPException(403, "마스터 계정 구성을 확인해 주세요.")
 
@@ -53,10 +55,15 @@ def get_current_user(
     user = db.scalar(
         select(User)
         .join(UserSession, UserSession.user_id == User.id)
-        .where(UserSession.token_hash == credential_hash, UserSession.expires_at > utc_now())
+        .where(
+            UserSession.token_hash == credential_hash,
+            UserSession.expires_at > utc_now(),
+        )
     )
     if user is None:
-        raise unauthorized("세션이 만료되었거나 유효하지 않습니다. 다시 로그인해 주세요.")
+        raise unauthorized(
+            "세션이 만료되었거나 유효하지 않습니다. 다시 로그인해 주세요."
+        )
     validate_role(db, user.auth)
     return user
 
