@@ -40,10 +40,10 @@ mdSolution/front/
 │   │   ├── schemaCompareApi.ts # 스키마 조회 및 비교
 │   │   └── aiChatApi.ts        # AI 질문 요청
 │   ├── common/                 # 공통 화면 및 기능
-│   │   ├── AppLayout.tsx       # 전체 레이아웃 및 메뉴
-│   │   ├── Home.tsx            # 메인페이지
+│   │   ├── AppLayout.tsx       # 세션 권한별 헤더 메뉴와 계정 링크
+│   │   ├── Home.tsx            # 메인페이지와 권한별 바로가기
 │   │   ├── HomeBackground.tsx  # 메인페이지 배경
-│   │   ├── SessionProvider.tsx # 로그인 상태 관리
+│   │   ├── SessionProvider.tsx # 로그인·로그아웃 및 포커스 복귀 시 세션 재확인
 │   │   ├── RequireRole.tsx     # 회원별 접근 권한
 │   │   ├── AiChatWidget.tsx    # 플로팅 AI 채팅 UI (서버 미연동)
 │   │   ├── AiChatWidget.css    # 플로팅 채팅 스타일
@@ -56,7 +56,7 @@ mdSolution/front/
 │   │   ├── sql/                # SQL 출력 및 검증 UI
 │   │   └── chart/              # 데이터 표 및 차트 UI
 │   ├── hooks/                  # 사용자 동작 및 상태 관리
-│   │   ├── useSession.ts       # 로그인 상태 조회
+│   │   ├── useSession.ts       # 세션 조회 및 헤더·홈 공통 메뉴 권한 계산
 │   │   └── useAiChat.ts        # AI 채팅 Mock 요청 상태
 │   ├── pages/                  # 기능별 페이지
 │   │   ├── Auth/               # 로그인 및 회원가입
@@ -89,6 +89,13 @@ mdSolution/front/
 ├── tsconfig*.json              # TypeScript 설정
 └── eslint.config.js            # 코드 검사 설정
 ```
+
+### 메뉴 표시와 접근 권한
+
+- 비회원은 메인페이지와 로그인·회원가입을 사용할 수 있습니다.
+- 로그인한 M·D·C는 공지사항·자유게시판·AI 분석과 내 정보·로그아웃을 사용할 수 있습니다.
+- M·D는 금지어 사전·표준 단어·표준 용어·스키마 비교·ERD와 AI 모델 관리를 볼 수 있습니다. 회원 관리는 M만 볼 수 있습니다.
+- 헤더와 홈은 같은 세션 권한을 사용합니다. 초기 세션 확인 및 브라우저 포커스 복귀로 권한을 다시 확인하는 동안 회원용 메뉴와 바로가기를 숨깁니다. 페이지와 API의 접근 검사는 `RequireRole.tsx`와 `core/security.py`에서 처리합니다.
 
 ## 3. 백엔드 구조
 

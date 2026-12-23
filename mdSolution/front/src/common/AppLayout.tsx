@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { ROLE_LABELS } from "../apis/memberApi";
-import { useSession } from "../hooks/useSession";
+import { getMenuAccess, useSession } from "../hooks/useSession";
 import { getErrorMessage } from "../utils/getErrorMessage";
 import AiChatWidget from "./AiChatWidget";
 
@@ -12,16 +12,15 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
     : "rounded-md px-3 py-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900";
 
 const AppLayout = () => {
-  const { member, loading, signOut } = useSession();
+  const { member, loading, checkingAccess, signOut } = useSession();
+  const checking = loading || checkingAccess;
+  const { isMaster, isStaff, isSignedIn } = getMenuAccess(member, checking);
   const navigate = useNavigate();
   const path = useLocation().pathname.toLowerCase();
-  const showChatWidget =
-    path === "/" ||
-    ["/dict/forbiddenword", "/dict/words", "/dict/terms", "/dict/schema", "/dict/erd"].some(
-      (base) => path === base || path.startsWith(`${base}/`),
-    );
-  const isMaster = member?.auth === "M";
-  const isStaff = isMaster || member?.auth === "D";
+  const isDictionaryPage = ["/dict/forbiddenword", "/dict/words", "/dict/terms", "/dict/schema", "/dict/erd"].some(
+    (base) => path === base || path.startsWith(`${base}/`),
+  );
+  const showChatWidget = (isSignedIn && path === "/") || (isStaff && isDictionaryPage);
   const [signingOut, setSigningOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
   const handleLogout = async () => {
@@ -40,7 +39,7 @@ const AppLayout = () => {
     <div className="min-h-screen bg-slate-50 text-slate-900">
       {/* Header */}
       <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur">
-        <div className="mx-auto grid min-h-16 max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-6 py-3 lg:grid-cols-[auto_minmax(0,1fr)_auto]">
+        <div className={`mx-auto grid min-h-16 max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-6 ${isSignedIn ? "lg:grid-cols-[auto_minmax(0,1fr)_auto]" : ""}`}>
           <NavLink to="/" className="flex items-center gap-2 text-xl font-bold tracking-tight">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-sm text-white">
               md
@@ -49,46 +48,52 @@ const AppLayout = () => {
           </NavLink>
 
           {/* 검색어·페이지 없이 이동 → 항상 각 메뉴의 초기화면 */}
-          <nav className="order-3 col-span-2 flex min-w-0 items-center gap-1 overflow-x-auto whitespace-nowrap text-sm lg:order-none lg:col-span-1">
-            <NavLink to="/dict/notices" className={navClass}>
-              공지사항
-            </NavLink>
-            <NavLink to="/dict/free-boards" className={navClass}>
-              자유게시판
-            </NavLink>
-
-            <span className="mx-2 h-4 w-px shrink-0 bg-slate-200" />
-
-            <NavLink to="/dict/forbiddenWord" className={navClass}>
-              금지어 사전
-            </NavLink>
-            <NavLink to="/dict/words" className={navClass}>
-              표준 단어
-            </NavLink>
-            <NavLink to="/dict/terms" className={navClass}>
-              표준 용어
-            </NavLink>
-            <NavLink to="/dict/schema" className={navClass}>
-              스키마 비교
-            </NavLink>
-            <NavLink to="/dict/erd" className={navClass}>
-              ERD
-            </NavLink>
-            <NavLink to="/ai/chat" className={navClass}>
-              AI 분석
-            </NavLink>
-            {isStaff && (
-              <NavLink to="/ai/models" className={navClass}>
-                AI 모델
+          {isSignedIn && (
+            <nav className="order-3 col-span-2 flex min-w-0 items-center gap-1 overflow-x-auto whitespace-nowrap text-sm lg:order-none lg:col-span-1">
+              <NavLink to="/dict/notices" className={navClass}>
+                공지사항
               </NavLink>
-            )}
-            {isMaster && (
-              <NavLink to="/admin/users" className={navClass}>
-                회원 관리
+              <NavLink to="/dict/free-boards" className={navClass}>
+                자유게시판
               </NavLink>
-            )}
-          </nav>
-          {member ? (
+
+              {isStaff && (
+                <>
+                  <span className="mx-2 h-4 w-px shrink-0 bg-slate-200" />
+
+                  <NavLink to="/dict/forbiddenWord" className={navClass}>
+                    금지어 사전
+                  </NavLink>
+                  <NavLink to="/dict/words" className={navClass}>
+                    표준 단어
+                  </NavLink>
+                  <NavLink to="/dict/terms" className={navClass}>
+                    표준 용어
+                  </NavLink>
+                  <NavLink to="/dict/schema" className={navClass}>
+                    스키마 비교
+                  </NavLink>
+                  <NavLink to="/dict/erd" className={navClass}>
+                    ERD
+                  </NavLink>
+                </>
+              )}
+              <NavLink to="/ai/chat" className={navClass}>
+                AI 분석
+              </NavLink>
+              {isStaff && (
+                <NavLink to="/ai/models" className={navClass}>
+                  AI 모델 관리
+                </NavLink>
+              )}
+              {isMaster && (
+                <NavLink to="/admin/users" className={navClass}>
+                  회원 관리
+                </NavLink>
+              )}
+            </nav>
+          )}
+          {isSignedIn && member ? (
             <details className="relative justify-self-end text-sm">
               <summary className="flex cursor-pointer list-none items-center gap-1 whitespace-nowrap rounded-md border border-slate-200 bg-white px-3 py-2 font-semibold text-slate-700 hover:bg-slate-100">
                 내 정보 <span className="max-w-20 truncate font-normal">{member.user_nm}</span>
@@ -129,17 +134,19 @@ const AppLayout = () => {
                 </div>
               </div>
             </details>
-          ) : loading ? (
+          ) : checking ? (
             <span className="justify-self-end text-sm text-slate-500" role="status">
               로그인 확인 중…
             </span>
           ) : (
-            <Link
-              to="/login"
-              className="justify-self-end rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
-            >
-              로그인
-            </Link>
+            <div className="flex max-w-[8rem] flex-wrap items-center justify-end gap-2 text-sm font-semibold min-[380px]:max-w-none">
+              <Link to="/signup" className="whitespace-nowrap rounded-md border border-slate-200 px-3 py-2 text-slate-700 hover:bg-slate-100">
+                회원가입
+              </Link>
+              <Link to="/login" className="whitespace-nowrap rounded-md bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-700">
+                로그인
+              </Link>
+            </div>
           )}
         </div>
         {logoutError && (
