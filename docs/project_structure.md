@@ -1,5 +1,20 @@
 # 프로젝트 구조 및 코드 역할
 
+## 회원가입 및 내정보 입력 흐름
+
+- `mdSolution/front/src/pages/Auth/ProfilePage.css`: 내정보 카드, 연락처와 변경 버튼 정렬, 권한 배지, 모바일 배치 및 입력 포커스 스타일을 관리한다. 조회 상태의 기존 전화번호에도 `formatPhone`을 적용한다.
+- 비밀번호 표시 버튼은 `PasswordInput.tsx`의 입력칸 내부 눈 아이콘으로 제공하며 접근 가능한 버튼 이름과 표시 상태를 유지한다.
+- 비밀번호 입력의 상단 여백은 래퍼에서 관리하며 눈 아이콘의 호버 영역을 입력칸 안쪽 중앙에 정렬한다.
+
+- `mdSolution/front/src/components/PasswordInput.tsx`: 기본적으로 가려진 비밀번호 입력과 보기·숨기기 버튼을 제공한다. 로그인, 회원가입, 내정보 확인 및 비밀번호 변경에서 사용한다.
+- `mdSolution/front/src/utils/formatPhone.ts`: 전화번호 숫자를 최대 11자리로 제한하고 입력 중 `3-4-4` 형식의 하이픈을 붙인다.
+- `mdSolution/front/src/pages/Auth/MemberForm.tsx`: 회원가입 아이디 중복확인과 전화번호 자동 서식, 비밀번호 표시 전환을 제공한다. 아이디를 수정하면 중복확인을 다시 받아야 한다.
+- `mdSolution/front/src/apis/memberApi.ts`: `GET /auth/check-id` 호출 및 일반 사용자 권한 표시를 제공한다.
+- `mdSolution/server/routers/member_router.py`: 공개 아이디 중복확인 API를 제공한다. 최종 회원가입의 서버 중복검사는 별도로 유지된다.
+- `mdSolution/front/src/pages/Auth/ProfilePage.tsx`: 진입할 때 기존 `/auth/me/verify-password` API로 비밀번호를 확인한 뒤 내용을 표시한다. 확인 상태는 페이지 메모리에만 유지한다. 이는 화면 진입 확인이며, 연락처 API에 별도 재인증 토큰을 추가하지 않는다. 전화번호·이메일은 변경 버튼을 눌러 편집하고 저장·취소 후 조회 상태로 돌아간다. 계정 정보는 '권한'으로 표시한다.
+- 신규 회원은 기존 `services/member.py`의 `auth="C"`로 가입하며 마스터 관리자만 일반 사용자·개발자 권한을 변경할 수 있다.
+- `mdSolution/server/tests/test_member.py`: 메모리 SQLite로 중복확인, 잘못된 아이디, 확인 후 중복 가입 방지 및 기존 회원 기능을 검증한다. 실제 Oracle에는 접속하지 않는다.
+
 메타데이터 표준 사전, 스키마 관리, 회원 관리, 게시판 및 AI SQL Copilot 프로젝트.
 
 ## 1. 전체 저장소 구조

@@ -2,7 +2,7 @@ import api from "./axiosInstance";
 
 export type Role = "M" | "D" | "C";
 export type AssignableRole = "C" | "D";
-export const ROLE_LABELS: Record<Role, string> = { M: "마스터", D: "개발자", C: "사용자" };
+export const ROLE_LABELS: Record<Role, string> = { M: "마스터", D: "개발자", C: "일반 사용자" };
 
 export type Member = {
   id: number;
@@ -27,6 +27,11 @@ type SignupData = MemberContact & {
 
 export async function signup(data: SignupData) {
   await api.post("/auth/signup", data);
+}
+
+export async function checkUserId(user_id: string) {
+  const { data } = await api.get<{ available: boolean }>("/auth/check-id", { params: { user_id } });
+  return data.available;
 }
 
 export async function login(user_id: string, password: string) {

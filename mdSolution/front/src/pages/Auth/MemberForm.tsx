@@ -1,7 +1,9 @@
+import PasswordInput from "../../components/PasswordInput";
+import { formatPhone } from "../../utils/formatPhone";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
-import { signup } from "../../apis/memberApi";
+import { checkUserId, signup } from "../../apis/memberApi";
 import { BUTTON_BLUE } from "../../common/buttonStyles";
 import { useSession } from "../../hooks/useSession";
 import { getErrorMessage } from "../../utils/getErrorMessage";
@@ -14,6 +16,9 @@ export default function MemberForm({ registration = false }: { registration?: bo
   const navigate = useNavigate();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [userId, setUserId] = useState("");
+  const [checkedId, setCheckedId] = useState<string | null>(null);
+  const [idMessage, setIdMessage] = useState("");
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -22,6 +27,10 @@ export default function MemberForm({ registration = false }: { registration?: bo
     const user_id = value("user_id").trim();
     const password = value("password");
     const password_confirmation = value("password_confirmation");
+    if (registration && checkedId !== user_id) {
+      setError("아이디 중복확인을 해 주세요.");
+      return;
+    }
     if (registration && password !== password_confirmation) {
       setError("비밀번호 확인이 일치하지 않습니다.");
       return;
@@ -77,14 +86,29 @@ export default function MemberForm({ registration = false }: { registration?: bo
         <form className="mt-6 space-y-4" onSubmit={submit}>
           <label className="block text-sm font-medium">
             아이디
-            <input className={inputClass} name="user_id" autoComplete="username" required maxLength={50} />
+            <input className={inputClass} name="user_id" autoComplete="username" required maxLength={50}
+              value={userId} disabled={pending} onChange={(event) => {
+                setUserId(event.target.value); setCheckedId(null); setIdMessage("");
+              }} />
           </label>
+          {registration && <div>
+            <button type="button" className={BUTTON_BLUE} disabled={pending || !userId.trim()} onClick={async () => {
+              const candidate = userId.trim();
+              setPending(true); setError(""); setCheckedId(null); setIdMessage("");
+              try {
+                const available = await checkUserId(candidate);
+                setCheckedId(available ? candidate : null);
+                setIdMessage(available ? "사용 가능한 아이디입니다." : "이미 사용 중인 아이디입니다.");
+              } catch (reason) { setError(getErrorMessage(reason)); }
+              finally { setPending(false); }
+            }}>아이디 중복확인</button>
+            <p className="mt-2 text-sm" role="status">{idMessage}</p>
+          </div>}
           <label className="block text-sm font-medium">
             비밀번호 {registration && <span className="text-slate-500">(최소 10자)</span>}
-            <input
+            <PasswordInput
               className={inputClass}
               name="password"
-              type="password"
               autoComplete={registration ? "new-password" : "current-password"}
               required
               minLength={registration ? 10 : undefined}
@@ -95,10 +119,9 @@ export default function MemberForm({ registration = false }: { registration?: bo
             <>
               <label className="block text-sm font-medium">
                 비밀번호 확인
-                <input
+                <PasswordInput
                   className={inputClass}
                   name="password_confirmation"
-                  type="password"
                   autoComplete="new-password"
                   required
                   minLength={10}
@@ -115,7 +138,7 @@ export default function MemberForm({ registration = false }: { registration?: bo
               </label>
               <label className="block text-sm font-medium">
                 전화번호 (선택)
-                <input className={inputClass} name="phone" type="tel" autoComplete="tel" maxLength={20} />
+                <input className={inputClass} name="phone" type="tel" autoComplete="tel" maxLength={13} onChange={(event) => { event.target.value = formatPhone(event.target.value); }} />
               </label>
             </>
           )}
