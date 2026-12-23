@@ -15,8 +15,7 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     const token = sessionStorage.getItem(ACCESS_TOKEN_KEY);
-    const profileUpdate = (error.config?.url === "/auth/me" && error.config?.method === "put") ||
-      error.config?.url === "/auth/me/verify-password";
+    const profileUpdate = error.config?.url?.startsWith("/auth/me");
     if (
       error.response?.status === 401 && token &&
       (profileUpdate || !error.config?.url?.startsWith("/auth/")) &&

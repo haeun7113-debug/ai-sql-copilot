@@ -43,8 +43,21 @@ export async function verifyCurrentPassword(password: string) {
   await api.post("/auth/me/verify-password", { password });
 }
 
-export async function updateCurrentMember(profile: MemberContact, password: string) {
-  const { data } = await api.put<Member>("/auth/me", { ...profile, password });
+export async function updatePhone(phone: string) {
+  const { data } = await api.put<Member>("/auth/me", { phone });
+  return data;
+}
+
+export async function changePassword(password: string, new_password: string, new_password_confirmation: string) {
+  await api.post("/auth/me/password", { password, new_password, new_password_confirmation });
+}
+
+export async function sendEmailCode(email: string) {
+  await api.post("/auth/me/email/send-code", { email });
+}
+
+export async function changeEmail(email: string, code: string) {
+  const { data } = await api.post<Member>("/auth/me/email/change", { email, code });
   return data;
 }
 

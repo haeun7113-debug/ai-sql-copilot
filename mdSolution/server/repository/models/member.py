@@ -31,6 +31,18 @@ class UserSession(Base):
     expires_at: Mapped[datetime] = mapped_column("EXPIRES_AT", TIMESTAMP)
 
 
+class EmailVerification(Base):
+    __tablename__ = "TB_EMAIL_VERIFICATION"
+    __table_args__ = {"schema": MEMBER_SCHEMA}
+
+    user_id: Mapped[int] = mapped_column("USER_ID", ForeignKey(f"{MEMBER_SCHEMA}.TB_USER.ID"), primary_key=True)
+    email: Mapped[str] = mapped_column("EMAIL", VARCHAR2(200))
+    code_hash: Mapped[str] = mapped_column("CODE_HASH", VARCHAR2(64))
+    expires_at: Mapped[datetime] = mapped_column("EXPIRES_AT", TIMESTAMP)
+    sent_at: Mapped[datetime] = mapped_column("SENT_AT", TIMESTAMP)
+    attempts: Mapped[int] = mapped_column("ATTEMPTS", NUMBER(2, 0), default=0)
+
+
 class BoardOwner(Base):
     __tablename__ = "TB_BOARD_OWNER"
     __table_args__ = {"schema": MEMBER_SCHEMA}

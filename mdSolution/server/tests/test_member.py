@@ -1,5 +1,6 @@
 import unittest
 from datetime import timedelta
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event, select
@@ -13,9 +14,9 @@ from core.security import token_hash, utc_now
 from main import app
 from repository.database import get_db
 from repository.models.free_board import FreeBoard
-from repository.models.member import BoardOwner, User, UserSession
+from repository.models.member import BoardOwner, EmailVerification, User, UserSession
 from repository.models.schema_model import SchemaInfo
-from services.member import password_hash
+from services.member import password_hash, verify_password
 
 
 @compiles(NUMBER, "sqlite")
@@ -47,7 +48,7 @@ class MemberTests(unittest.TestCase):
                 return "SELECT 1", parameters
             return statement, parameters
 
-        for model in (User, UserSession, FreeBoard, BoardOwner, SchemaInfo):
+        for model in (User, UserSession, EmailVerification, FreeBoard, BoardOwner, SchemaInfo):
             model.__table__.create(engine)
 
         def test_db():
@@ -110,32 +111,81 @@ class MemberTests(unittest.TestCase):
 
     def test_update_current_profile(self):
         user_id = self.seed("owner", "C")
-        other_id = self.seed("other", "D")
+        self.seed("other", "D")
         headers = self.headers("owner")
-        profile = {"email": "owner@example.com", "phone": "010-1234-5678"}
-        authenticated_profile = {**profile, "password": self.password}
-        wrong_password = {"password": "wrong-current-password"}
-        verify_path = "/auth/me/verify-password"
-        self.assertEqual(self.client.post(verify_path, json={"password": self.password}).status_code, 401)
-        self.assertEqual(self.client.post(verify_path, json=wrong_password, headers=headers).status_code, 403)
-        self.assertEqual(self.client.post(verify_path, json={"password": self.password}, headers=headers).status_code, 204)
-        self.assertEqual(self.client.put("/auth/me", json=authenticated_profile).status_code, 401)
-        self.assertEqual(self.client.put("/auth/me", json=profile, headers=headers).status_code, 422)
-        self.assertEqual(self.client.put("/auth/me", json={**profile, **wrong_password}, headers=headers).status_code, 403)
-        self.assertEqual(self.client.get("/auth/me", headers=headers).json()["user_nm"], "owner")
-        for invalid in ({"id": other_id}, {"auth": "M"}, {"user_id": "other"}, {"email": "invalid"}, {"phone": "abc"}, {"user_nm": "변경한 이름"}):
-            response = self.client.put("/auth/me", json={**authenticated_profile, **invalid}, headers=headers)
-            self.assertEqual(response.status_code, 422, response.text)
-
-        response = self.client.put("/auth/me", json=authenticated_profile, headers=headers)
+        self.assertEqual(self.client.put("/auth/me", json={"phone": "010-1234-5678"}).status_code, 401)
+        for invalid in ({"email": "owner@example.com"}, {"auth": "M"}, {"phone": "abc"}):
+            self.assertEqual(self.client.put("/auth/me", json=invalid, headers=headers).status_code, 422)
+        response = self.client.put("/auth/me", json={"phone": "010-1234-5678"}, headers=headers)
         self.assertEqual(response.status_code, 200, response.text)
-        self.assertEqual(response.json(), {"id": user_id, "user_id": "owner", "user_nm": "owner", "auth": "C", **profile})
-        self.assertEqual(self.client.get("/auth/me", headers=headers).json(), response.json())
-        response = self.client.put("/auth/me", json={**authenticated_profile, "email": "", "phone": ""}, headers=headers)
-        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()["phone"], "010-1234-5678")
         self.assertIsNone(response.json()["email"])
-        self.assertIsNone(response.json()["phone"])
+        self.assertEqual(self.client.put("/auth/me", json={"phone": ""}, headers=headers).json()["phone"], None)
         self.assertEqual(self.client.get("/auth/me", headers=self.headers("other")).json()["user_nm"], "other")
+
+        current = self.password
+        next_password = "newPassword!987"
+        path = "/auth/me/password"
+        payload = {"password": current, "new_password": next_password, "new_password_confirmation": next_password}
+        self.assertEqual(self.client.post(path, json=payload).status_code, 401)
+        self.assertEqual(self.client.post(path, json={**payload, "password": "wrong"}, headers=headers).status_code, 403)
+        self.assertEqual(self.client.post(path, json={**payload, "new_password_confirmation": "different"}, headers=headers).status_code, 422)
+        self.assertEqual(self.client.post(path, json=payload, headers=headers).status_code, 204)
+        with Session(self.engine) as db:
+            user = db.get(User, user_id)
+            self.assertTrue(verify_password(next_password, user.user_pw))
+        self.assertEqual(self.login("owner").status_code, 401)
+        self.assertEqual(self.client.get("/auth/me", headers=headers).status_code, 200)
+
+    def test_email_change_requires_code(self):
+        user_id = self.seed("owner", "C")
+        headers = self.headers("owner")
+        send_path = "/auth/me/email/send-code"
+        change_path = "/auth/me/email/change"
+        email = "new@example.com"
+        self.assertEqual(self.client.post(send_path, json={"email": email}).status_code, 401)
+        self.assertEqual(self.client.post(change_path, json={"email": email, "code": "123456"}, headers=headers).status_code, 400)
+        with patch("services.email_verification.send_verification_email") as send:
+            response = self.client.post(send_path, json={"email": email}, headers=headers)
+            self.assertEqual(response.status_code, 204, response.text)
+            code = send.call_args.args[1]
+            self.assertEqual(len(code), 6)
+            self.assertEqual(self.client.post(send_path, json={"email": email}, headers=headers).status_code, 429)
+            self.assertEqual(self.client.post(change_path, json={"email": "other@example.com", "code": code}, headers=headers).status_code, 400)
+            self.assertEqual(self.client.post(change_path, json={"email": email, "code": "999999" if code != "999999" else "888888"}, headers=headers).status_code, 400)
+            self.assertIsNone(self.client.get("/auth/me", headers=headers).json()["email"])
+            response = self.client.post(change_path, json={"email": email, "code": code}, headers=headers)
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertEqual(response.json()["email"], email)
+            self.assertEqual(self.client.post(change_path, json={"email": email, "code": code}, headers=headers).status_code, 400)
+        with Session(self.engine) as db:
+            self.assertIsNone(db.get(EmailVerification, user_id))
+
+    def test_email_code_attempt_limit_and_expiry(self):
+        user_id = self.seed("owner", "C")
+        headers = self.headers("owner")
+        email = "owner-new@example.com"
+        send_path = "/auth/me/email/send-code"
+        change_path = "/auth/me/email/change"
+        with patch("services.email_verification.send_verification_email") as send:
+            self.assertEqual(self.client.post(send_path, json={"email": email}, headers=headers).status_code, 204)
+            code = send.call_args.args[1]
+            wrong = "999999" if code != "999999" else "888888"
+            for _ in range(5):
+                self.assertEqual(self.client.post(change_path, json={"email": email, "code": wrong}, headers=headers).status_code, 400)
+            self.assertEqual(self.client.post(change_path, json={"email": email, "code": code}, headers=headers).status_code, 400)
+            with Session(self.engine) as db:
+                item = db.get(EmailVerification, user_id)
+                item.sent_at = utc_now() - timedelta(minutes=2)
+                db.commit()
+            self.assertEqual(self.client.post(send_path, json={"email": email}, headers=headers).status_code, 204)
+            code = send.call_args.args[1]
+            with Session(self.engine) as db:
+                item = db.get(EmailVerification, user_id)
+                item.expires_at = utc_now() - timedelta(seconds=1)
+                db.commit()
+            self.assertEqual(self.client.post(change_path, json={"email": email, "code": code}, headers=headers).status_code, 400)
+            self.assertIsNone(self.client.get("/auth/me", headers=headers).json()["email"])
 
     def test_validation_and_expiration(self):
         invalid = self.signup(password="plaintext", phone="invalid")

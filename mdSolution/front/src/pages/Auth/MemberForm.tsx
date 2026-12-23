@@ -31,8 +31,12 @@ export default function MemberForm({ registration = false }: { registration?: bo
     try {
       if (registration) {
         await signup({
-          user_id, password, password_confirmation,
-          user_nm: value("user_nm"), email: value("email"), phone: value("phone"),
+          user_id,
+          password,
+          password_confirmation,
+          user_nm: value("user_nm"),
+          email: value("email"),
+          phone: value("phone"),
         });
         navigate("/login?registered=1", { replace: true });
       } else {
@@ -46,17 +50,30 @@ export default function MemberForm({ registration = false }: { registration?: bo
     }
   }
 
-  if (loading) return <p className="p-6" role="status">로그인 확인 중…</p>;
+  if (loading)
+    return (
+      <p className="p-6" role="status">
+        로그인 확인 중…
+      </p>
+    );
   if (member) return <Navigate to="/" replace />;
-  const message = error || (!registration && sessionError) ||
+  const message =
+    error ||
+    (!registration && sessionError) ||
     (params.has("expired") ? "세션이 만료되었습니다. 다시 로그인해 주세요." : "");
 
   return (
     <main className="grid min-h-screen place-items-center bg-slate-50 p-6 text-slate-900">
       <section className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-8">
         <h1 className="text-2xl font-bold">{registration ? "회원가입" : "로그인"}</h1>
-        {params.has("registered") && <p className="mt-3 text-sm text-indigo-700">가입이 완료되었습니다. 로그인해 주세요.</p>}
-        {message && <p className="mt-3 text-sm text-red-700" role="alert">{message}</p>}
+        {params.has("registered") && (
+          <p className="mt-3 text-sm text-indigo-700">가입이 완료되었습니다. 로그인해 주세요.</p>
+        )}
+        {message && (
+          <p className="mt-3 text-sm text-red-700" role="alert">
+            {message}
+          </p>
+        )}
         <form className="mt-6 space-y-4" onSubmit={submit}>
           <label className="block text-sm font-medium">
             아이디
@@ -64,13 +81,29 @@ export default function MemberForm({ registration = false }: { registration?: bo
           </label>
           <label className="block text-sm font-medium">
             비밀번호 {registration && <span className="text-slate-500">(최소 10자)</span>}
-            <input className={inputClass} name="password" type="password" autoComplete={registration ? "new-password" : "current-password"} required minLength={registration ? 10 : undefined} maxLength={1024} />
+            <input
+              className={inputClass}
+              name="password"
+              type="password"
+              autoComplete={registration ? "new-password" : "current-password"}
+              required
+              minLength={registration ? 10 : undefined}
+              maxLength={1024}
+            />
           </label>
           {registration && (
             <>
               <label className="block text-sm font-medium">
                 비밀번호 확인
-                <input className={inputClass} name="password_confirmation" type="password" autoComplete="new-password" required minLength={10} maxLength={1024} />
+                <input
+                  className={inputClass}
+                  name="password_confirmation"
+                  type="password"
+                  autoComplete="new-password"
+                  required
+                  minLength={10}
+                  maxLength={1024}
+                />
               </label>
               <label className="block text-sm font-medium">
                 이름
@@ -94,7 +127,10 @@ export default function MemberForm({ registration = false }: { registration?: bo
           <Link className="text-sm font-medium text-indigo-600" to={registration ? "/login" : "/signup"}>
             {registration ? "로그인으로 돌아가기" : "회원가입"}
           </Link>
-          <Link to="/" className="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
+          <Link
+            to="/"
+            className="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+          >
             메인페이지로
           </Link>
         </div>

@@ -28,6 +28,7 @@ import ReportDetail from "./pages/Report/ReportDetail";
 import AiModelManager from "./pages/Admin/AiModelManager";
 import MemberManager from "./pages/Admin/MemberManager";
 import MemberForm from "./pages/Auth/MemberForm";
+import ProfilePage from "./pages/Auth/ProfilePage";
 import RequireRole from "./common/RequireRole";
 import SessionProvider from "./common/SessionProvider";
 
@@ -40,6 +41,7 @@ function App() {
         <Route element={<AppLayout />}>
           <Route path="/" element={<Home />} />
           <Route element={<RequireRole />}>
+            <Route path="/me" element={<ProfilePage />} />
             <Route element={<RequireRole roles={["M"]} />}>
               <Route path="/admin/users" element={<MemberManager />} />
             </Route>

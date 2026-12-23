@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { Member, MemberContact } from "../apis/memberApi";
+import type { Member } from "../apis/memberApi";
 
 type Session = {
   member: Member | null;
@@ -7,7 +7,8 @@ type Session = {
   error: string;
   signIn: (id: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
-  saveProfile: (profile: MemberContact, password: string) => Promise<void>;
+  savePhone: (phone: string) => Promise<void>;
+  saveEmail: (email: string, code: string) => Promise<void>;
 };
 
 export const SessionContext = createContext<Session | null>(null);

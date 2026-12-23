@@ -75,8 +75,39 @@ class SignupRequest(LoginRequest, MemberContact):
         return self
 
 
-class ProfileUpdateRequest(MemberContact, PasswordConfirmation):
-    pass
+class PhoneUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    phone: str | None = Field(default=None, max_length=20)
+
+    @field_validator("phone", mode="before")
+    @classmethod
+    def normalize_phone(cls, value: object) -> object:
+        return MemberContact.normalize_optional(value)
+
+    @field_validator("phone")
+    @classmethod
+    def check_phone(cls, value: str | None) -> str | None:
+        return MemberContact.validate_phone(value)
+
+
+class PasswordChangeRequest(PasswordConfirmation):
+    new_password: SecretStr = Field(min_length=10, max_length=1024)
+    new_password_confirmation: SecretStr = Field(min_length=10, max_length=1024)
+
+    @model_validator(mode="after")
+    def match_new_passwords(self) -> Self:
+        if self.new_password != self.new_password_confirmation:
+            raise ValueError("새 비밀번호 확인이 일치하지 않습니다.")
+        return self
+
+
+class EmailCodeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    email: EmailStr = Field(max_length=200)
+
+
+class EmailChangeRequest(EmailCodeRequest):
+    code: str = Field(pattern=r"^[0-9]{6}$")
 
 
 class MemberResponse(BaseModel):

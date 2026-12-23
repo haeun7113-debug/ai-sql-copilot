@@ -242,3 +242,11 @@ docs/
 - 신규 기능은 기존 구조에 맞추어 추가한다.
 - 환경변수, 모델 가중치, 민감 데이터는 GitHub에 업로드하지 않는다.
 - 기능 추가 및 구조 변경 시 관련 문서를 갱신한다.
+
+## 내정보 변경 기능
+
+- `mdSolution/front/src/pages/Auth/ProfilePage.tsx`: 내정보, 전화번호, 이메일 인증, 비밀번호 변경 화면.
+- `mdSolution/server/services/email_verification.py`: SMTP 발송과 인증번호 검증.
+- `mdSolution/server/repository/models/member.py`: `TB_EMAIL_VERIFICATION` 모델.
+- `mdSolution/server/sql/create_email_verification.sql`: 인증번호 테이블 생성 SQL.
+- `docs/profile_settings.md`: SMTP와 DB 설정 절차.

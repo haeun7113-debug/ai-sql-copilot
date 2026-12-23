@@ -8,9 +8,11 @@ from sqlalchemy import delete
 
 from core.security import CurrentUser, DbSession, get_credential_hash, require_master
 from repository.models.member import UserSession
+from services.email_verification import change_email, issue_code
 from schemas.member import (
     LoginRequest, LoginResponse, MemberListResponse, MemberResponse, PasswordConfirmation,
-    ProfileUpdateRequest, Role, RoleChange, SignupRequest,
+    EmailChangeRequest, EmailCodeRequest, PasswordChangeRequest, PhoneUpdateRequest,
+    Role, RoleChange, SignupRequest,
 )
 from services import member
 
@@ -58,13 +60,31 @@ def verify_profile_password(data: PasswordConfirmation, user: CurrentUser):
 
 
 @auth_router.put("/me", response_model=MemberResponse)
-def update_me(data: ProfileUpdateRequest, user: CurrentUser, db: DbSession, response: Response):
-    member.require_current_password(user, data.password.get_secret_value())
-    user.email = data.email
+def update_me(data: PhoneUpdateRequest, user: CurrentUser, db: DbSession, response: Response):
     user.phone = data.phone
     db.commit()
     response.headers["Cache-Control"] = "no-store"
     return user
+
+
+@auth_router.post("/me/password", status_code=204)
+def change_password(data: PasswordChangeRequest, user: CurrentUser, db: DbSession):
+    locked_user = db.get(type(user), user.id, with_for_update=True, populate_existing=True)
+    member.require_current_password(locked_user, data.password.get_secret_value())
+    locked_user.user_pw = member.password_hash.hash(data.new_password.get_secret_value())
+    db.commit()
+
+
+@auth_router.post("/me/email/send-code", status_code=204)
+def send_email_code(data: EmailCodeRequest, user: CurrentUser, db: DbSession):
+    issue_code(db, user, str(data.email))
+
+
+@auth_router.post("/me/email/change", response_model=MemberResponse)
+def update_email(data: EmailChangeRequest, user: CurrentUser, db: DbSession, response: Response):
+    updated = change_email(db, user, str(data.email), data.code)
+    response.headers["Cache-Control"] = "no-store"
+    return updated
 
 
 @auth_router.post("/logout", status_code=204)

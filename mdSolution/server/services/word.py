@@ -165,7 +165,7 @@ def create(db: Session, data: WordCreate):
     return new_word
 
 
-# TB_WORD 정보 수정하기
+# TB_WORD 하기
 # 수정가능한 정보는 logical, physical, data_type, data_size, domain_yn, des
 # 수정할때도 물리명 중복되는지, 금지된 물리명인지는 반드시 체크해야함
 # TODO : 수정할때 data_size가 null이면 if문에서 걸림 -> DB에 data_size가 그대로 남음

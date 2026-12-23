@@ -2,8 +2,8 @@ import axios from "axios";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { ACCESS_TOKEN_KEY } from "../apis/axiosInstance";
-import { getCurrentMember, login, logout, updateCurrentMember } from "../apis/memberApi";
-import type { Member, MemberContact } from "../apis/memberApi";
+import { changeEmail, getCurrentMember, login, logout, updatePhone } from "../apis/memberApi";
+import type { Member } from "../apis/memberApi";
 import { SessionContext } from "../hooks/useSession";
 import { getErrorMessage } from "../utils/getErrorMessage";
 
@@ -49,12 +49,16 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
     setError("");
   };
 
-  const saveProfile = async (profile: MemberContact, password: string) => {
-    setMember(await updateCurrentMember(profile, password));
+  const savePhone = async (phone: string) => {
+    setMember(await updatePhone(phone));
+  };
+
+  const saveEmail = async (email: string, code: string) => {
+    setMember(await changeEmail(email, code));
   };
 
   return (
-    <SessionContext.Provider value={{ member, loading, error, signIn, signOut, saveProfile }}>
+    <SessionContext.Provider value={{ member, loading, error, signIn, signOut, savePhone, saveEmail }}>
       {children}
     </SessionContext.Provider>
   );
