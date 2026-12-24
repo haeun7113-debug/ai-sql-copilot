@@ -41,9 +41,11 @@ from routers.retrieval_router import retrieval_router
 from routers.sql_router import sql_router
 from routers.analysis_router import analysis_router
 from routers.report_router import report_router
+from routers.file_router import file_router
 
 app.include_router(aiChat_router, prefix="/ai/chat", dependencies=authenticated)
 app.include_router(retrieval_router, prefix="/ai/retrieval", dependencies=authenticated)
 app.include_router(sql_router, prefix="/ai/sql", dependencies=authenticated)
 app.include_router(analysis_router, prefix="/ai/analysis", dependencies=authenticated)
 app.include_router(report_router, prefix="/ai/reports", dependencies=authenticated)
+app.include_router(file_router)

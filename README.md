@@ -70,7 +70,26 @@ npm run dev
 # AI SQL Copilot 확장 개발 안내
 
 ## 현재 상태
-로그인 후 `/ai/chat`에서 고정 Mock 응답을 확인할 수 있습니다. 실제 AI 학습·추론·SQL 실행·분석·보고서 및 AI 모델 운영 기능은 개발 예정입니다.
+로그인 후 `/ai/chat`에서 파일 미리보기와 기존 Mock 응답을 확인할 수 있습니다. `/ai/analysis`에서는 업로드한 파일의 기초 통계를 볼 수 있습니다. AI 추론, 실제 SQL 실행, 차트 추천과 보고서 생성은 개발 예정입니다.
+
+## 파일 업로드와 데이터 미리보기
+
+- AI 채팅, 플로팅 AI 도우미, 데이터 분석 화면에서 파일을 선택하거나 첨부 영역에 끌어 놓습니다. M·D·C 회원은 **데이터 분석 → 내 파일**에서 본인 파일을 다시 확인하고 삭제할 수 있습니다.
+- CSV(UTF-8, UTF-8 BOM, CP949), XLSX, JSON은 표와 기초 통계를 제공합니다. XLSX는 시트를 선택할 수 있습니다. TXT와 PDF는 텍스트를 추출하며, PNG·JPG·JPEG·WebP는 이미지를 표시합니다. PDF에서 추출 가능한 텍스트가 없으면 빈 미리보기를 표시합니다. OCR은 개발 예정입니다.
+- 채팅에서 첨부와 함께 남긴 질문은 파일 ID를 연결해 해당 화면에 임시로 표시합니다. 향후 분석과 보고서는 선택된 컬럼, 검증된 통계, 최대 20행의 표본을 사용할 수 있습니다.
+- 파일당 최대 20MB, 요청당 최대 5개입니다. 표는 최대 10만 행·100열·100만 셀을 처리하며 XLSX에서는 통합 문서 전체에 셀 한도를 적용합니다. XLSX는 최대 16개 워크시트와 64MiB 압축 해제 크기, PDF는 최대 200페이지, 이미지는 전체 프레임을 합산해 최대 1,600만 픽셀을 지원합니다. PDF·TXT 미리보기는 최대 20,000자를 제공합니다. 워커는 파일당 45초와 메모리 사용량 512MiB 한도를 감시합니다.
+- 서버가 기본적으로 저장소의 `data/uploads/`에 원본과 처리 결과를 보관합니다. 서버의 환경변수 또는 `mdSolution/server/.env`에서 `UPLOAD_DIR`에 전용 비공개 절대 경로를 지정할 수 있습니다. `UPLOAD_TTL_HOURS`는 기본 24시간이며 1~168시간으로 설정할 수 있습니다. 만료 즉시 조회가 차단되고, 가동 중 10분 간격으로 파일을 정리합니다. 저장 디렉터리의 쓰기 권한은 서버 계정에 부여합니다.
+- Swagger의 **Authorize**에 로그인 응답의 `access_token`을 입력합니다. **파일 업로드 → POST /files/upload**에서 `files` 배열에 파일을 추가하고 실행합니다. 반환된 `id`로 `GET /files/{file_id}/preview` 및 `/statistics`를 확인합니다. Excel의 `sheet`를 생략하면 첫 시트를 사용합니다. `GET /files`로 목록을 조회하고 `DELETE /files/{file_id}`로 파일을 삭제할 수 있습니다.
+
+| 요청 | 반환 내용 |
+| --- | --- |
+| `POST /files/upload` | 새 파일의 메타데이터 목록 |
+| `GET /files` | 본인의 유효한 파일 목록 |
+| `GET /files/{file_id}` | 이름, 유형, 크기, 업로드·만료 시간, Excel 시트 |
+| `GET /files/{file_id}/preview` | 최대 20행의 표 또는 텍스트 미리보기 |
+| `GET /files/{file_id}/statistics` | 구조화된 파일의 기초 통계 |
+| `GET /files/{file_id}/image` | 인증된 이미지 미리보기 |
+| `DELETE /files/{file_id}` | 파일과 처리 결과 삭제 |
 
 ## 추가 구조
 ```text
@@ -79,12 +98,12 @@ mdSolution/
 ├── server/ # 기존 FastAPI/Oracle + 신규 routers/services/schemas,
 │           # repository/models, clients, pipelines, tests
 └── ai/     # 6개 모델별 학습/전처리/평가/추론, serving, 독립 환경
-data/       # 학습 및 평가 데이터 자리
+data/       # 학습·평가 데이터 및 비공개 파일 임시 저장소
 docs/       # 역할, API, AI 계약, DB 계획
 ```
 
 ## 실행
-기존 server의 Python 3.14 이상 및 uv.lock, front의 package-lock.json을 그대로 유지한다.
+백엔드는 Python 3.14 이상과 `uv.lock`, 프론트엔드는 `package-lock.json`으로 설치합니다.
 Windows PowerShell에서 서버 준비:
 ```powershell
 cd mdSolution/server
@@ -103,7 +122,7 @@ npm run dev
 ```
 http://localhost:5173/ai/chat 에서 고정 예시를 확인한다.
 AI 환경 별도 실행: mdSolution/ai/README.md 참고.
-서버 폴더에서 Mock 및 회원 API 테스트를 실행합니다.
+서버 폴더에서 파일 업로드·접근 권한, Mock 및 회원 API 테스트를 실행합니다.
 
 ```bash
 uv run python -m unittest discover -s tests

@@ -44,7 +44,8 @@ ai_compilot/
 │   ├── raw/                    # 원천 데이터
 │   ├── processed/              # 전처리 데이터
 │   ├── training/               # AI 모델별 학습 데이터
-│   └── evaluation/             # 모델 평가 데이터
+│   ├── evaluation/             # 모델 평가 데이터
+│   └── uploads/                # 비공개 임시 업로드 저장소 (실행 시 생성, Git 제외)
 ├── docs/                       # 프로젝트 설계 및 개발 문서
 ├── mdSolution/
 │   ├── front/                  # React + TypeScript 프론트엔드
@@ -71,14 +72,15 @@ mdSolution/front/
 │   │   ├── termApi.ts          # 표준 용어 관리
 │   │   ├── commonCodeApi.ts    # 공통코드 조회
 │   │   ├── schemaCompareApi.ts # 스키마 조회 및 비교
-│   │   └── aiChatApi.ts        # AI 질문 요청
+│   │   ├── aiChatApi.ts        # AI 질문 요청
+│   │   └── fileApi.ts          # 공통 인증 클라이언트의 업로드·파일 조회·삭제
 │   ├── common/                 # 공통 화면 및 기능
 │   │   ├── AppLayout.tsx       # 세션 권한별 헤더 메뉴와 계정 링크
 │   │   ├── Home.tsx            # 메인페이지와 권한별 바로가기
 │   │   ├── HomeBackground.tsx  # 메인페이지 배경
-│   │   ├── SessionProvider.tsx # 로그인·로그아웃 및 포커스 복귀 시 세션 재확인
+│   │   ├── SessionProvider.tsx # 회원 세션, 재확인 및 세션별 플로팅 첨부 상태 호스트
 │   │   ├── RequireRole.tsx     # 회원별 접근 권한
-│   │   ├── AiChatWidget.tsx    # 플로팅 AI 채팅 UI (서버 미연동)
+│   │   ├── AiChatWidget.tsx    # 플로팅 채팅, 공통 파일 첨부, 질문과 파일 ID 연결
 │   │   ├── AiChatWidget.css    # 플로팅 채팅 스타일
 │   │   └── buttonStyles.ts     # 공통 버튼 스타일
 │   ├── components/             # 재사용 UI 컴포넌트
@@ -87,10 +89,15 @@ mdSolution/front/
 │   │   ├── ForbiddenWordForm.tsx # 금칙어 입력 폼
 │   │   ├── ai/                 # AI 채팅 컴포넌트 (예정)
 │   │   ├── sql/                # SQL 출력 및 검증 UI
-│   │   └── chart/              # 데이터 표 및 차트 UI
+│   │   ├── chart/              # 데이터 표 및 차트 UI
+│   │   └── upload/
+│   │       ├── FileUploader.tsx    # 파일 선택·드롭과 전송 진행률
+│   │       ├── AttachmentList.tsx  # 첨부 정보·오류·개별 삭제 및 질문의 첨부 표시
+│   │       └── FilePreview.tsx     # 시트 선택, 표·텍스트·이미지 미리보기와 컬럼 타입을 포함한 기초 통계
 │   ├── hooks/                  # 사용자 동작 및 상태 관리
 │   │   ├── useSession.ts       # 세션 조회 및 헤더·홈 공통 메뉴 권한 계산
-│   │   └── useAiChat.ts        # AI 채팅 Mock 요청 상태
+│   │   ├── useAiChat.ts        # AI 채팅 Mock 요청 상태
+│   │   └── useFileUpload.ts    # 공통 업로드 및 내 파일 목록 상태
 │   ├── pages/                  # 기능별 페이지
 │   │   ├── Auth/               # 로그인 및 회원가입
 │   │   │   └── MemberForm.tsx   # 회원 입력 화면
@@ -105,11 +112,12 @@ mdSolution/front/
 │   │   ├── Schema/             # 스키마 비교 및 ERD
 │   │   │   ├── SchemaCompare.tsx # 스키마 비교
 │   │   │   └── erd.tsx         # ERD 화면
-│   │   ├── AiChat/             # AI 채팅 (Mock)
+│   │   ├── AiChat/             # 파일과 자연어 질문 연결, 첨부 없는 질문의 Mock 응답
 │   │   ├── Sql/                # SQL 조회 기록 (예정)
-│   │   ├── Analysis/           # 데이터 분석 (예정)
+│   │   ├── Analysis/           # 내 파일 목록, 데이터 미리보기와 기초 통계
 │   │   └── Report/             # 분석 보고서 (예정)
 │   ├── types/                  # 데이터 타입 정의
+│   │   └── file.ts             # 파일·통계·첨부 질문 타입
 │   ├── utils/                  # 날짜 및 오류 메시지 처리
 │   ├── App.tsx                 # 페이지 라우팅
 │   ├── App.css                 # 애플리케이션 스타일
@@ -181,8 +189,10 @@ mdSolution/server/
 │   ├── retrieval_router.py     # AI 검색 (예정)
 │   ├── sql_router.py           # SQL 생성·검증·실행 (예정)
 │   ├── analysis_router.py      # 데이터 분석 (예정)
-│   └── report_router.py        # 보고서 생성 (예정)
+│   ├── report_router.py        # 보고서 생성 (예정)
+│   └── file_router.py          # Bearer 인증, multipart 제한, 파일 API 및 만료 정리
 ├── schemas/                    # Pydantic 요청·응답 형식
+│   └── file.py                 # 파일 메타데이터, 미리보기 및 통계 응답
 ├── services/                   # 기능별 업무 로직
 │   ├── member.py               # 회원 및 인증 처리
 │   ├── notice.py               # 공지사항 처리
@@ -204,16 +214,19 @@ mdSolution/server/
 │   ├── sql_executor.py         # SQL 실행 (예정)
 │   ├── analysis_service.py     # 데이터 분석 (예정)
 │   ├── chart_service.py        # 차트 생성 설정 (예정)
-│   └── report_service.py       # 보고서 생성 (예정)
+│   ├── report_service.py       # 보고서 생성 (예정)
+│   ├── file_service.py         # 원본·메타데이터 보관, 파일 소유권, 분석 데이터 접근
+│   └── file_parser.py          # 제한된 워커에서 형식 검증·텍스트 추출·Pandas 통계
 ├── tests/
 │   ├── test_member.py          # 회원 기능 테스트
-│   └── test_ai_mock.py         # AI Mock 테스트
+│   ├── test_ai_mock.py         # AI Mock 테스트
+│   └── test_file.py            # 업로드·파싱·권한·삭제·만료·OpenAPI 테스트
 ├── .env.example                # 환경변수 예시
 ├── .python-version             # Python 버전
 ├── alembic.ini                 # 마이그레이션 설정
-├── main.py                     # FastAPI 서버 진입점
-├── pyproject.toml              # Python 의존성
-└── uv.lock                     # 패키지 버전 관리
+├── main.py                     # FastAPI 서버 진입점과 파일 라우터 등록
+├── pyproject.toml              # Python 의존성 (파일 파서 및 워커 자원 감시 포함)
+└── uv.lock                     # 백엔드 패키지 잠금
 ```
 
 ## 4. AI 구조
@@ -261,8 +274,19 @@ data/
 │   ├── text_to_sql/
 │   ├── sql_repair/
 │   └── analysis_report/
-└── evaluation/                 # 모델 성능 평가 데이터
+├── evaluation/                 # 모델 성능 평가 데이터
+└── uploads/                    # 서버에서 생성하는 회원별 임시 저장소 (.gitignore)
 ```
+
+### 파일 처리 흐름
+
+1. AI 채팅, 플로팅 AI 도우미, 데이터 분석 화면이 `FileUploader`와 `useFileUpload`를 공유합니다. `fileApi.ts`는 기존 Axios 인스턴스로 Bearer 토큰을 붙입니다.
+2. `file_router.py`가 인증된 M·D·C 회원의 ID를 세션에서 얻고, multipart 파일 개수·크기·전송 시간을 검사합니다. Swagger에서 해당 API와 Bearer 인증을 확인할 수 있습니다.
+3. `FileService`가 사용자 파일명을 메타데이터에만 기록하고, 회원별 UUID 디렉터리에 원본과 처리 결과를 저장합니다. 워커는 파일 형식을 검사하고 표, 텍스트, 이미지 유형별로 처리합니다. 요청의 모든 파일이 파싱되면 목록에 등록합니다. 별도 DB 테이블 없이 디스크 메타데이터를 사용합니다.
+4. 미리보기, 기초 통계, 이미지, 삭제는 로그인 회원 경로의 유효한 ID로 접근합니다. 기본 보관 기간은 24시간이며, 만료된 파일과 작업 중 남은 임시 파일을 주기적으로 정리합니다. `UPLOAD_DIR` 및 `UPLOAD_TTL_HOURS`로 설정합니다.
+5. 두 채팅 화면은 `FileQuestion`의 질문과 `attachment_ids`를 화면 메모리에 연결합니다. 향후 `analysis_service.py`, `chart_service.py`, `report_service.py`에서 `FileService.analysis_context`를 호출하면 소유권이 검증된 컬럼의 통계와 선택한 수의 미리보기 행을 받을 수 있습니다. 전체 표의 요약 수치는 원래 범위를 유지합니다.
+
+플로팅 도우미의 표시 여부는 기존 `AppLayout.tsx`에서 결정합니다. 표시 권한을 확인하는 동안 도우미는 숨겨지고, 파일 입력과 업로드 상태는 `SessionProvider.tsx`의 회원별 호스트에 유지됩니다. 로그아웃하거나 회원이 바뀌면 해당 상태를 폐기합니다.
 
 ## 6. 문서 구조
 

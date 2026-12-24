@@ -37,4 +37,5 @@ dist/
 !/data/training/**/.gitkeep
 /data/evaluation/*
 !/data/evaluation/.gitkeep
+/data/uploads/
 docs/2차 프로젝트 환경설정.txt

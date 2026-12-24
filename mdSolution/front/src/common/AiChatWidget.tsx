@@ -1,37 +1,41 @@
-import { useEffect, useRef, useState } from "react";
-import type { ChangeEvent, FormEvent, KeyboardEvent } from "react";
-import { FiFileText, FiImage, FiMessageCircle, FiPaperclip, FiSend, FiX } from "react-icons/fi";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { FormEvent, KeyboardEvent, ReactNode } from "react";
+import { FiMessageCircle, FiSend, FiX } from "react-icons/fi";
+import { QuestionFiles } from "../components/upload/AttachmentList";
+import FileUploader from "../components/upload/FileUploader";
+import { useFileUpload } from "../hooks/useFileUpload";
+import type { AttachedQuestion } from "../types/file";
 import "./AiChatWidget.css";
 
-type Attachment = {
-  id: number;
-  file: File;
-  name: string;
-  size: number;
-  previewUrl?: string;
-};
+const WidgetVisibility = createContext<((visible: boolean) => void) | null>(null);
 
-type LocalQuestion = {
-  id: number;
-  text: string;
-  attachments: Attachment[];
-  time: string;
-};
-
-const formatSize = (size: number) =>
-  size < 1024 ? `${size} B` : size < 1024 * 1024 ? `${Math.round(size / 1024)} KB` : `${(size / (1024 * 1024)).toFixed(1)} MB`;
+export function AiWidgetHost({ children, memberId }: { children: ReactNode; memberId?: number }) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <WidgetVisibility.Provider value={setVisible}>
+      {children}
+      {memberId !== undefined && <WidgetPanel key={memberId} visible={visible} />}
+    </WidgetVisibility.Provider>
+  );
+}
 
 export default function AiChatWidget() {
+  const setVisible = useContext(WidgetVisibility);
+  useLayoutEffect(() => {
+    setVisible?.(true);
+    return () => setVisible?.(false);
+  }, [setVisible]);
+  return null;
+}
+
+function WidgetPanel({ visible }: { visible: boolean }) {
   const [open, setOpen] = useState(false);
   const [question, setQuestion] = useState("");
-  const [attachments, setAttachments] = useState<Attachment[]>([]);
-  const [questions, setQuestions] = useState<LocalQuestion[]>([]);
-  const imageInputRef = useRef<HTMLInputElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [questions, setQuestions] = useState<(AttachedQuestion & { time: string })[]>([]);
+  const upload = useFileUpload();
   const textInputRef = useRef<HTMLTextAreaElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
-  const previewUrls = useRef<string[]>([]);
   const nextId = useRef(0);
 
   useEffect(() => {
@@ -43,51 +47,20 @@ export default function AiChatWidget() {
     body?.scrollTo({ top: body.scrollHeight, behavior: "smooth" });
   }, [questions]);
 
-  useEffect(() => {
-    const urls = previewUrls.current;
-    return () => urls.forEach((url) => URL.revokeObjectURL(url));
-  }, []);
-
-  const addFiles = (files: FileList | null, imagesOnly = false) => {
-    if (!files) return;
-    const selected = Array.from(files)
-      .filter((file) => !imagesOnly || file.type.startsWith("image/"))
-      .map((file) => {
-        const previewUrl = file.type.startsWith("image/") ? URL.createObjectURL(file) : undefined;
-        if (previewUrl) previewUrls.current.push(previewUrl);
-        return { id: ++nextId.current, file, name: file.name, size: file.size, previewUrl };
-      });
-    setAttachments((current) => [...current, ...selected]);
-  };
-
-  const handleImageChange = (event: ChangeEvent<HTMLInputElement>) => {
-    addFiles(event.target.files, true);
-    event.target.value = "";
-  };
-
-  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
-    addFiles(event.target.files);
-    event.target.value = "";
-  };
-
-  const removeAttachment = (id: number) => {
-    const removed = attachments.find((attachment) => attachment.id === id);
-    if (removed?.previewUrl) URL.revokeObjectURL(removed.previewUrl);
-    setAttachments((current) => current.filter((attachment) => attachment.id !== id));
-  };
-
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const text = question.trim();
-    if (!text && attachments.length === 0) return;
-    setQuestions((current) => [...current, {
+    if (upload.busy || upload.hasFailures || (!text && !upload.attachments.length)) return;
+    const files = upload.takeAttachments();
+    const item = {
       id: ++nextId.current,
-      text,
-      attachments,
+      question: text,
+      attachment_ids: files.map((file) => file.id),
+      files,
       time: new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }),
-    }]);
+    };
+    setQuestions((current) => [...current, item]);
     setQuestion("");
-    setAttachments([]);
   };
 
   const handleQuestionKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -103,7 +76,7 @@ export default function AiChatWidget() {
   };
 
   return (
-    <div className="ai-widget">
+    <div className="ai-widget" hidden={!visible}>
       {open && (
         <section
           id="ai-widget-panel"
@@ -126,8 +99,8 @@ export default function AiChatWidget() {
             <div className="ai-widget__notice" role="status">
               <span className="ai-widget__status-dot" aria-hidden="true" />
               <div>
-                <strong>AI 모델 연결 전</strong>
-                <p>질문과 첨부 파일은 이 화면에만 표시됩니다. 서버로 전송되거나 AI 답변이 생성되지는 않습니다.</p>
+                <strong>첨부 파일 미리보기</strong>
+                <p>업로드한 파일과 기초 통계를 확인할 수 있습니다. 질문은 이 화면에 임시로 남습니다.</p>
               </div>
             </div>
             {questions.length === 0 ? (
@@ -139,32 +112,17 @@ export default function AiChatWidget() {
               <div className="ai-widget__messages" aria-live="polite">
                 {questions.map((item) => (
                   <article className="ai-widget__message" key={item.id}>
-                    {item.text && <p>{item.text}</p>}
-                    {item.attachments.map((attachment) => (
-                      <div className="ai-widget__message-file" key={attachment.id}>
-                        {attachment.previewUrl ? <img src={attachment.previewUrl} alt={attachment.name} /> : <FiFileText aria-hidden="true" />}
-                        <span>{attachment.name}</span>
-                      </div>
-                    ))}
+                    {item.question && <p>{item.question}</p>}
+                    {item.files.length > 0 && <QuestionFiles files={item.files} />}
                     <time>{item.time}</time>
                   </article>
                 ))}
               </div>
             )}
+            <FileUploader upload={upload} />
           </div>
 
           <form className="ai-widget__composer" onSubmit={handleSubmit}>
-            {attachments.length > 0 && (
-              <div className="ai-widget__attachments" aria-label="첨부한 파일">
-                {attachments.map((attachment) => (
-                  <div className="ai-widget__attachment" key={attachment.id}>
-                    {attachment.previewUrl ? <img src={attachment.previewUrl} alt="" /> : <FiFileText aria-hidden="true" />}
-                    <span title={attachment.name}>{attachment.name} <small>{formatSize(attachment.size)}</small></span>
-                    <button type="button" aria-label={`${attachment.name} 첨부 제거`} onClick={() => removeAttachment(attachment.id)}><FiX /></button>
-                  </div>
-                ))}
-              </div>
-            )}
             <label className="sr-only" htmlFor="ai-widget-question">질문 입력</label>
             <textarea
               ref={textInputRef}
@@ -177,12 +135,10 @@ export default function AiChatWidget() {
               placeholder="표준 단어, 용어, 스키마에 대해 질문을 작성하세요"
             />
             <div className="ai-widget__toolbar">
-              <input ref={imageInputRef} className="sr-only" type="file" accept="image/*" multiple onChange={handleImageChange} tabIndex={-1} aria-hidden="true" />
-              <input ref={fileInputRef} className="sr-only" type="file" multiple onChange={handleFileChange} tabIndex={-1} aria-hidden="true" />
-              <button type="button" className="ai-widget__tool" aria-label="이미지 첨부" title="이미지 첨부" onClick={() => imageInputRef.current?.click()}><FiImage /></button>
-              <button type="button" className="ai-widget__tool" aria-label="파일 첨부" title="파일 첨부" onClick={() => fileInputRef.current?.click()}><FiPaperclip /></button>
               <span>Enter로 질문 남기기</span>
-              <button type="submit" className="ai-widget__submit" disabled={!question.trim() && attachments.length === 0} aria-label="질문 남기기" title="질문 남기기"><FiSend /></button>
+              <button type="submit" className="ai-widget__submit"
+                disabled={upload.busy || upload.hasFailures || (!question.trim() && !upload.attachments.length)}
+                aria-label="질문 남기기" title="질문 남기기"><FiSend /></button>
             </div>
           </form>
         </section>

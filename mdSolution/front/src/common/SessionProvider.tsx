@@ -13,6 +13,7 @@ import {
 import type { Member } from "../apis/memberApi";
 import { SessionContext } from "../hooks/useSession";
 import { getErrorMessage } from "../utils/getErrorMessage";
+import { AiWidgetHost } from "./AiChatWidget";
 
 export default function SessionProvider({ children }: { children: ReactNode }) {
   const [member, setMember] = useState<Member | null>(null);
@@ -132,7 +133,7 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
         saveEmail,
       }}
     >
-      {children}
+      <AiWidgetHost memberId={member?.id}>{children}</AiWidgetHost>
     </SessionContext.Provider>
   );
 }
