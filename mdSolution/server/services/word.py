@@ -12,6 +12,8 @@ from exceptions.word import (
     DSizeRequired,
 )
 from services.commonCode import select_commonCode
+from repository.models.member import User
+from services.metadata_permissions import record_owner, require_owner, remove_owner
 
 
 # CRUD 구현하기
@@ -134,7 +136,7 @@ def select_word(db: Session, id: int):
 # TB_WORD에 단어 등록하기
 # 물리명 중복되는지 체크
 # 등록할 단어가 금지어인지 확인
-def create(db: Session, data: WordCreate):
+def create(db: Session, data: WordCreate, user: User):
     validity_check(db=db, physical_nm=data.physical_nm)
 
     # 현재 data_form은 클래스 객체가 아니라 딕셔너리 구조임.
@@ -160,7 +162,13 @@ def create(db: Session, data: WordCreate):
         des=data.des,
     )
     db.add(new_word)
-    db.commit()
+    try:
+        db.flush()
+        record_owner(db, "word", new_word.id, user)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
     db.refresh(new_word)
     return new_word
 
@@ -174,12 +182,14 @@ def create(db: Session, data: WordCreate):
 # 수정시에는 기존의 저장된 타입과 사이즈를 수정할 수 있음 -> 위의 3타입 선택시 DB에 저장된 data_size를 null로 바꿔야함
 # 저 3타입 이외의 타입에서 data_size가 들어오면 update
 # 저 3개의 타입이 들어오면 data_size = None
-def update(db: Session, id: int, data: WordUpdate):
+def update(db: Session, id: int, data: WordUpdate, user: User):
 
     target_word = db.get(Word, id)
 
     if target_word is None:
         raise WordNotFoundException
+
+    require_owner(db, "word", id, user)
 
     # 공통코드 조회
     data_form = select_commonCode(db=db)["dType"]
@@ -215,12 +225,14 @@ def update(db: Session, id: int, data: WordUpdate):
 
 
 # TB_WORD 단어 하나 삭제하기
-def delete(db: Session, id: int):
+def delete(db: Session, id: int, user: User):
     target_word = db.get(Word, id)
 
     if target_word is None:
         raise WordNotFoundException
 
+    require_owner(db, "word", id, user)
+    remove_owner(db, "word", id)
     db.delete(target_word)
     db.commit()
     return id

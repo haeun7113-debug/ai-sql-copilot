@@ -32,6 +32,7 @@ class ForbiddenWordUpSert(BaseModel):
 
 # 프론트에 리턴
 class ForbiddenWordReturn(BaseModel):
+    can_edit: bool = False
     id: int
     logical_nm: str
     physical_nm: str

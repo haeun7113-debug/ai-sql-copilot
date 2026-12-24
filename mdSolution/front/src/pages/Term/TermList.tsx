@@ -4,10 +4,13 @@ import Pagination from "../../components/Pagination";
 import useCommonCode from "../../hooks/useCommonCodes";
 import useTerms from "../../hooks/useTerms";
 import type { TermCriteria } from "../../types/term";
+import { getMenuAccess, useSession } from "../../hooks/useSession";
 
 const formatDt = (updated_dt: string) => updated_dt.split("T")[0];
 
 const TermList = () => {
+  const { member, loading: sessionLoading, checkingAccess } = useSession();
+  const { isStaff } = getMenuAccess(member, sessionLoading || checkingAccess);
   // 논리명/물리명으로 검색 가능하게 해야 함
   const [searchParams, setSearchParams] = useSearchParams();
   const currentPage = Number(searchParams.get("page")) || 1;
@@ -99,12 +102,12 @@ const TermList = () => {
             표준 단어를 조합해서 만든 컬럼 용어를 관리합니다.
           </p>
         </div>
-        <Link
+        {isStaff && <Link
           to="/dict/terms/write"
           className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
         >
           ➕ 용어 등록
-        </Link>
+        </Link>}
       </div>
 
       {/* Search */}

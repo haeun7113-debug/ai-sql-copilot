@@ -4,6 +4,8 @@ from repository.models.forbiddenWord_model import ForbiddenWord
 
 from schemas.forbiddenWord import ForbiddenWordUpSert
 from exceptions.forbiddenWord_exception import ForbiddenWordNotFoundException
+from repository.models.member import User
+from services.metadata_permissions import record_owner, require_owner
  
 import math
 
@@ -41,7 +43,7 @@ def select_all(db: Session, page: int, size: int, criteria: str, keyword: str):
     }
 
 # 금지어 등록
-def create(db: Session, data: ForbiddenWordUpSert):
+def create(db: Session, data: ForbiddenWordUpSert, user: User):
     max_id = db.query(
         func.coalesce(func.max(ForbiddenWord.id), 0)
     ).scalar()
@@ -57,12 +59,18 @@ def create(db: Session, data: ForbiddenWordUpSert):
     )
 
     db.add(forbiddenWord)
-    db.commit()
+    try:
+        db.flush()
+        record_owner(db, "forbidden", forbiddenWord.id, user)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
     db.refresh(forbiddenWord)
     return forbiddenWord
 
 # 금지어 수정
-def update(db: Session, id: int, data: ForbiddenWordUpSert):
+def update(db: Session, id: int, data: ForbiddenWordUpSert, user: User):
 
     # 수정할 대상 찾기
     target_forbiddenWord = db.get(ForbiddenWord, id)
@@ -70,6 +78,8 @@ def update(db: Session, id: int, data: ForbiddenWordUpSert):
     # 먼저 존재 확인 -> 404
     if target_forbiddenWord is None:
         raise ForbiddenWordNotFoundException
+
+    require_owner(db, "forbidden", id, user)
 
     # title만 수정 / contents만 수정 / title, contents 둘다 수정
     if data.logical_nm is not None:

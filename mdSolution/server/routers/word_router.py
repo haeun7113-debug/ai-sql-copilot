@@ -2,6 +2,8 @@ from fastapi import APIRouter, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from fastapi import Depends
 from typing import Literal
+from core.security import CurrentUser, require_developer
+from services.metadata_permissions import annotate_permissions
 from repository.database import get_db
 from schemas.word import (
     WordReturn,
@@ -59,6 +61,7 @@ word_router = APIRouter(tags=["Words"])
 # GET + http://localhost:8000/dict/words
 @word_router.get("", response_model=WordListReturn)
 async def get_Words(
+    user: CurrentUser,
     db: Session = Depends(get_db),
     page: int = Query(default=1, ge=1, le=100),
     size: int = Query(default=10, ge=1, le=100),
@@ -76,6 +79,7 @@ async def get_Words(
         data_type=data_type,
         domain_yn=domain_yn,
     )
+    annotate_permissions(db, "word", word_results["items"], user)
     return word_results
 
 
@@ -104,13 +108,14 @@ async def get_Availability(
 # 상세 조회 = 단어 하나 조회
 # GET + http://localhost:8000/dict/words/{id}
 @word_router.get("/{id}", response_model=WordReturn)
-async def get_word(id: int, db: Session = Depends(get_db)):
+async def get_word(id: int, user: CurrentUser, db: Session = Depends(get_db)):
     try:
         target_word = select_word(db=db, id=id)
     except WordNotFoundException:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="찾는 단어가 없습니다."
         )
+    annotate_permissions(db, "word", [target_word], user)
     return target_word
 
 
@@ -118,11 +123,12 @@ async def get_word(id: int, db: Session = Depends(get_db)):
 # POST + http://localhost:8000/dict/words
 @word_router.post(
     "",
+    dependencies=[Depends(require_developer)],
     response_model=dict,
 )
-async def post_word(data: WordCreate, db: Session = Depends(get_db)):
+async def post_word(data: WordCreate, user: CurrentUser, db: Session = Depends(get_db)):
     try:
-        new_word = create(db=db, data=data)
+        new_word = create(db=db, data=data, user=user)
     except DTypeNotInCommonCode:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -149,11 +155,12 @@ async def post_word(data: WordCreate, db: Session = Depends(get_db)):
 # PUT + http://localhost:8000/dict/words/{id}
 @word_router.put(
     "/{id}",
+    dependencies=[Depends(require_developer)],
     response_model=dict,
 )
-async def put_word(id: int, updated_word: WordUpdate, db: Session = Depends(get_db)):
+async def put_word(id: int, updated_word: WordUpdate, user: CurrentUser, db: Session = Depends(get_db)):
     try:
-        target_word_id = update(db=db, id=id, data=updated_word)
+        target_word_id = update(db=db, id=id, data=updated_word, user=user)
     except WordNotFoundException:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -186,11 +193,12 @@ async def put_word(id: int, updated_word: WordUpdate, db: Session = Depends(get_
 # 삭제 : DELETE + /words/{id}
 @word_router.delete(
     "/{id}",
+    dependencies=[Depends(require_developer)],
     response_model=dict,
 )
-async def delete_word(id: int, db: Session = Depends(get_db)):
+async def delete_word(id: int, user: CurrentUser, db: Session = Depends(get_db)):
     try:
-        target_word_id = delete(db=db, id=id)
+        target_word_id = delete(db=db, id=id, user=user)
     except WordNotFoundException:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

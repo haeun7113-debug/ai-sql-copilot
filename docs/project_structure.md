@@ -1,5 +1,23 @@
 # 프로젝트 구조 및 코드 역할
 
+## 사전 소유권 권한 변경 (2026-12-24)
+
+- 목표 정책: M은 전체 관리, D는 사전 등록 및 본인 자료 수정·삭제, C는 사전·스키마 비교·ERD 조회·검색만 허용한다. 게시판 소유권과 공지사항의 기존 정책(모두 조회, M만 작성·변경)은 유지한다.
+- **공통 파일 변경 제외:** 사용자 지시에 따라 공통 `main.py`, `App.tsx`, `AppLayout.tsx`는 수정하지 않았다. 현재 실제 앱의 C 조회 차단은 유지된다. `docs/metadata_access_integration.patch`는 일반 사용자 조회 개방을 제안했던 미적용 참고 패치이며, 사용자가 공통 파일 수정을 거절했으므로 적용하지 않는다. 아래 기존 접근 정책은 이 패치 적용 전의 상태다.
+- `mdSolution/server/repository/models/metadata_owner.py`: 별도 `SOLDESK_AI.TB_METADATA_OWNER`에 자료 유형(word/term/forbidden)·자료 ID·등록자 회원 ID를 저장한다. 기존 사전 테이블의 컬럼은 바꾸지 않는다.
+- `mdSolution/server/services/metadata_permissions.py`: 서버에서 결정한 등록자 저장, 일괄 소유권 조회, `can_edit` 응답 속성 지정 및 수정·삭제 권한 검사를 제공한다. M과 해당 사전의 변경 권한을 부여받은 D는 다른 사람의 자료 및 소유자가 없는 기존 공용 자료도 변경할 수 있다. 소유권·부여 권한 테이블이 미생성인 경우 조회는 읽기 전용으로 유지하며, 소유권을 확인할 수 없는 변경·신규 등록에는 503 안내를 반환한다. 연결 장애 등 다른 DB 오류는 숨기지 않는다.
+- `services/word.py`, `services/forbiddenWord_service.py`, `services/term.py`: 자료 생성과 소유권 저장을 같은 트랜잭션으로 처리한다. 단어 수정·삭제와 금지어 수정은 변경 전 소유권을 검사한다. 단어 삭제 시 소유권도 삭제한다. 표준 용어 수정·삭제 API는 기존과 같이 미구현이며 등록자의 소유권만 기록한다.
+- `routers/word_router.py`, `routers/forbiddenWord_router.py`, `routers/term_router.py`: 변경 API에 M·D 검사를 추가하고 로그인 회원을 서비스에 전달한다. 단어·금지어 목록 및 상세 응답은 `schemas/word.py`, `schemas/forbiddenWord.py`의 `can_edit`을 포함한다. 금지어 등록은 실제 메시지 응답에 맞게 응답 모델을 수정했다.
+- `routers/schemaInfo_router.py`: 스키마 수집은 M·D만 가능하다. 현재 수집은 기존 ID를 건너뛰고 새 행만 추가하며 다른 자료를 수정하지 않는다. 스키마와 ERD에는 개별 수정·삭제 API가 없다.
+- 프론트 `pages/ForbiddenWord/ForbiddenWordList.tsx`, `pages/Word/WordList.tsx`, `pages/Term/TermList.tsx`, `pages/Schema/SchemaCompare.tsx`: 일반 사용자에게 등록·수집 버튼을 표시하지 않는다. 금지어 수정 링크 및 `pages/Word/WordDetail.tsx`의 수정·삭제 버튼은 서버의 `can_edit`에 따른다. `ForbiddenWordEdit.tsx`, `WordEdit.tsx`는 소유권이 없는 자료의 입력 폼을 차단한다. `types/word.ts`, `types/forbiddenWord.ts`는 응답 권한 필드를 포함한다.
+- `mdSolution/server/tests/test_metadata_permissions.py`: 별도 FastAPI 앱과 메모리 SQLite로 일반 사용자 변경 차단, 본인/다른 개발자/관리자 소유권, 기존 공용 자료, 소유자 위조 방지 및 소유권 저장 실패 시 롤백을 검증한다. 권한 테이블 미생성 시 목록 유지, 관리자 전용 권한 부여·회수, 사전별 권한 범위, 회수 후 즉시 차단, 강등 후 재승격 시 권한 복원 방지도 검증한다. 기존 공통 연결은 `tests/test_member.py`에서 회귀 검증한다.
+- `mdSolution/server/repository/models/metadata_grant.py`: `TB_METADATA_GRANT`에 개발자·사전 유형별 전체 변경 권한, 부여한 관리자와 부여 시각을 저장한다. 소유권 자체를 이전하거나 회원 역할을 승격하지 않는다.
+- `mdSolution/server/schemas/metadata_permission.py`, `services/metadata_grants.py`: 허용 사전 유형을 검증하고, 관리자에게만 부여·회수를 허용한다. 개발자만 대상이 될 수 있으며 매 변경 요청에서 최신 권한을 조회한다. `services/member.py`는 회원 역할이 바뀔 때 부여된 사전 권한을 같은 트랜잭션으로 제거한다.
+- `mdSolution/server/routers/member_router.py`: 기존 관리자 라우터 안에 `GET/PUT /admin/users/{id}/metadata-permissions`를 추가한다. DB 준비 전 조회 응답은 `available=false`와 안내 문구를 제공하고 저장은 503으로 차단한다. 기존 라우터를 확장하므로 `main.py` 변경은 없다.
+- 프론트 `pages/Admin/MemberManager.tsx`, `pages/Admin/MetadataPermissionPanel.tsx`: 관리자 회원 관리의 개발자 행에서 **다른 사람 자료 변경 → 권한 설정**으로 금지어 전체 수정 및 표준 단어 전체 수정·삭제 권한을 부여·회수한다. `apis/memberApi.ts`가 권한 조회·저장 API와 타입을 제공한다. 표준 용어는 현재 수정·삭제 API가 없으므로 화면의 부여 대상에서 제외하고 이를 안내한다.
+- 프론트 `hooks/useForbiddenWords.ts`, `pages/ForbiddenWord/ForbiddenWordList.tsx`: 조회 실패를 빈 검색 결과로 표시하지 않고 오류를 화면에 안내한다.
+- **배포 전 DB 준비:** `mdSolution/server/sql/create_metadata_owner.sql` 실행 후 `sql/create_metadata_grant.sql`을 한 번씩 적용해야 한다. 이미 만들어진 테이블의 스크립트는 재실행하지 않는다. 같은 두 테이블의 추적 마이그레이션은 `alembic/versions/20261224_metadata_owner.py` → `20261224_metadata_grant.py` 순서다. SQL과 Alembic 중 팀에서 정한 한 가지 방식만 사용해야 한다. 현재 `alembic/env.py`는 과거 모델 import 및 테이블 필터를 사용하므로, 운영 적용 시 팀의 DB 마이그레이션 절차와 기존 revision 상태를 먼저 확인해야 한다. 실제 DB에는 실행하지 않았으며 자동 마이그레이션이나 기존 자료의 소유권 추정도 하지 않는다. 테이블 생성 전에도 목록 조회는 유지되지만 신규 등록 및 권한 부여·저장 기능은 DB 준비 안내와 함께 차단된다.
+
 ## 회원 등급별 접근 정책
 
 TB_USER.AUTH의 M은 마스터, D는 개발자, C는 일반 사용자다.

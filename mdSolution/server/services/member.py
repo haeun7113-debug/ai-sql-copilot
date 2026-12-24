@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from core.security import token_hash, unauthorized, utc_now, validate_role
 from repository.models.member import User, UserSession
+from services.metadata_grants import clear_permissions
 from schemas.member import (
     AssignableRole,
     LoginRequest,
@@ -141,6 +142,7 @@ def change_role(
         )
 
     if user.auth != role:
+        clear_permissions(db, user.id)
         user.auth = role
 
         # 기존 로그인 세션 삭제

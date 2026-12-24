@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import Pagination from "../../components/Pagination";
 import useCommonCode from "../../hooks/useCommonCodes";
 import useWords from "../../hooks/useWords";
+import { getMenuAccess, useSession } from "../../hooks/useSession";
 
 // useWords.ts의 useEffect 훅을 사용하여 서버에서 단어 리스트를 가져와서 뿌려야함.
 // 가져오는 건 WordListResponse, loading
@@ -31,6 +32,8 @@ import useWords from "../../hooks/useWords";
 type Domain_yn = "Y" | "N" | "";
 
 const WordList = () => {
+  const { member, loading: sessionLoading, checkingAccess } = useSession();
+  const { isStaff } = getMenuAccess(member, sessionLoading || checkingAccess);
   const [searchParams, setSearchParams] = useSearchParams();
   const currentPage = Number(searchParams.get("page")) || 1;
   const size = Number(searchParams.get("size")) || 10;
@@ -156,12 +159,12 @@ const WordList = () => {
             컬럼명을 만들 때 사용하는 표준 단어를 관리합니다.
           </p>
         </div>
-        <Link
+        {isStaff && <Link
           to="/dict/words/write"
           className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
         >
           ➕ 단어 등록
-        </Link>
+        </Link>}
       </div>
 
       {/* Tab : 전체 / 도메인 Y / 도메인 N */}

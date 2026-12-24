@@ -31,6 +31,10 @@ const ForbiddenWordEdit = () => {
     return <p>게시글을 불러오는 중입니다.</p>;
   }
 
+  if (!forbiddenWord.can_edit) {
+    return <p role="alert">본인이 등록한 자료만 수정할 수 있습니다. 기존 공용 자료는 관리자에게 문의하세요.</p>;
+  }
+
   return (
     <div>
       {/* Form */}

@@ -9,6 +9,7 @@ export type ForbiddenWordUpSert = {
 
 // 조회 - 서버 조회 후 응답해 오는 데이터
 export type ForbiddenWordResponse = {
+  can_edit?: boolean;
   id: number;
   logical_nm: string;
   physical_nm: string;

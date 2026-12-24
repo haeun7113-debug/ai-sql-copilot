@@ -2,8 +2,11 @@ import { useState, type ChangeEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import Pagination from "../../components/Pagination";
 import useForbiddenWords from "../../hooks/useForbiddenWords";
+import { getMenuAccess, useSession } from "../../hooks/useSession";
 
 const ForbiddenWordList = () => {
+  const { member, loading: sessionLoading, checkingAccess } = useSession();
+  const { isStaff } = getMenuAccess(member, sessionLoading || checkingAccess);
   const [searchParams, setSearchParams] = useSearchParams();
   const currentPage = Number(searchParams.get("page")) || 1;  // 현재 페이지
   const size = Number(searchParams.get("size")) || 10;        // 페이지당 항목 수  
@@ -11,7 +14,7 @@ const ForbiddenWordList = () => {
   const keyParam = searchParams.get("keyword") || "";         // 검색 키워드
 
   // 금지어 훅을 조회(파라미터 넘겨서) 해서 data(목록, 총건수 등등)에 담아서 오고 loading true or false로 로딩중인지 확인
-  const { data, loading } = useForbiddenWords(currentPage, size, criParam, keyParam);
+  const { data, loading, error } = useForbiddenWords(currentPage, size, criParam, keyParam);
   const { total, total_pages } = data; // data.total, data.total_page 이렇게 가져오는거하고 똑같음
 
   // 화면에 보여줄 페이지 개수 제한
@@ -82,11 +85,11 @@ const ForbiddenWordList = () => {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">금지어 사전</h1>
 
-          <p className="mt-2 text-slate-500">금지어 단어를 등록해주세요</p>
+          <p className="mt-2 text-slate-500">표준으로 사용할 수 없는 단어를 검색하세요.</p>
         </div>
-          <Link to="/dict/forbiddenWord/write" className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700">
+          {isStaff && <Link to="/dict/forbiddenWord/write" className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700">
             ✍️ 등록
-          </Link>
+          </Link>}
       </div>
 
       {/* Search */}
@@ -120,6 +123,8 @@ const ForbiddenWordList = () => {
           </button>
         </div>
       </div>
+
+      {error && <p className="mb-4 text-sm text-red-700" role="alert">{error}</p>}
 
       {/* Count */}
       <div className="mb-3 text-sm text-slate-500">
@@ -157,12 +162,12 @@ const ForbiddenWordList = () => {
           </td>
 
           <td className="px-6 py-5">
-            <Link
+            {isStaff && post.can_edit ? <Link
               to={`/dict/forbiddenWord/${post.id}/edit`}
               className="font-medium text-slate-700 transition-colors hover:text-indigo-600"
             >
               {post.logical_nm}
-            </Link>
+            </Link> : <span className="font-medium text-slate-700" title={post.des}>{post.logical_nm}</span>}
           </td>
 
           <td className="px-6 py-5 font-mono text-slate-500">
@@ -175,7 +180,7 @@ const ForbiddenWordList = () => {
         </tr>
       ))}
 
-        {data.items.length === 0 && (
+        {!error && data.items.length === 0 && (
           <tr>
             <td colSpan={4} className="px-6 py-16 text-center text-slate-400">
               조회된 금지어가 없습니다.

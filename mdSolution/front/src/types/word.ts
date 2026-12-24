@@ -20,6 +20,7 @@ export type WordUpdate = {
 
 // 서버에서 단어 받아서 프론트에서 쓸 타입
 export type WordResponse = {
+  can_edit?: boolean;
   id: number;
   logical_nm: string;
   physical_nm: string;

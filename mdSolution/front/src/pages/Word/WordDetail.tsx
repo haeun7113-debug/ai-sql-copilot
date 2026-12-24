@@ -142,7 +142,7 @@ const WordDetail = () => {
             목록
           </Link>
 
-          <div className="flex gap-2">
+          {data.can_edit && <div className="flex gap-2">
             <Link
               to={`/dict/words/${wordId}/edit`}
               className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium hover:bg-slate-50"
@@ -159,7 +159,7 @@ const WordDetail = () => {
             >
               삭제
             </button>
-          </div>
+          </div>}
         </div>
       </article>
     </div>

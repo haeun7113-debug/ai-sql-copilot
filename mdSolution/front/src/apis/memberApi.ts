@@ -81,3 +81,21 @@ export async function getMembers(keyword: string, role: Role | "", page: number,
 export async function changeRole(id: number, auth: AssignableRole) {
   await api.patch(`/admin/users/${id}/role`, { auth });
 }
+
+export type MetadataResource = "forbidden" | "word" | "term";
+export type MetadataPermissions = {
+  user_id: number;
+  resources: MetadataResource[];
+  available: boolean;
+  message: string;
+};
+
+export async function getMetadataPermissions(id: number) {
+  const { data } = await api.get<MetadataPermissions>(`/admin/users/${id}/metadata-permissions`);
+  return data;
+}
+
+export async function setMetadataPermissions(id: number, resources: MetadataResource[]) {
+  const { data } = await api.put<MetadataPermissions>(`/admin/users/${id}/metadata-permissions`, { resources });
+  return data;
+}

@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
+from core.security import require_developer
 
 from repository.database import get_db
 from services.schemaInfo_service import (
@@ -17,6 +18,7 @@ schemaInfo_router = APIRouter(
 
 @schemaInfo_router.post(
     "/collect",
+    dependencies=[Depends(require_developer)],
 )
 def collect_schema_info(db: Session = Depends(get_db)):
     return insert_schema_info(db)

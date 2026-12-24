@@ -4,6 +4,8 @@ from schemas.term import TermReturn, TermCreate, TermUpdate, TermListReturn
 from repository.models.term import Term
 from repository.models.word import Word
 from repository.models.forbiddenWord_model import ForbiddenWord
+from repository.models.member import User
+from services.metadata_permissions import record_owner
 import math
 from exceptions.term import (
     TermAlreadyExist,
@@ -111,7 +113,7 @@ def compose_term(db: Session, word_ids: list[int]):
     }
 
 
-def create_term(db: Session, data: TermCreate):
+def create_term(db: Session, data: TermCreate, user: User):
 
     composed = compose_term(db, data.word_ids)
 
@@ -131,7 +133,13 @@ def create_term(db: Session, data: TermCreate):
     )
 
     db.add(new_term)
-    db.commit()
+    try:
+        db.flush()
+        record_owner(db, "term", new_term.id, user)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
     db.refresh(
         new_term
     )  # refresh => 시퀀스로 생기는 id와 자동 생성되는 created_dt/updated_dt가 채워짐

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getForbiddenWords } from "../apis/forbiddenWordApi";
 import type { ForbiddenWordPageResponse } from "../types/forbiddenWord";
+import { getErrorMessage } from "../utils/getErrorMessage";
 
 export const initialForbiddenWordsPage: ForbiddenWordPageResponse = {
   items: [],
@@ -16,16 +17,18 @@ export const initialForbiddenWordsPage: ForbiddenWordPageResponse = {
 const useForbiddenWords = (page: number, size: number, criteria: string, keyword: string) => {
   const [data, setData] = useState<ForbiddenWordPageResponse>(initialForbiddenWordsPage);
   const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     const fetchData = async () => {
       try {
         setLoading(true);
+        setError("");
         // 서버로 요청
         const serverData = await getForbiddenWords(page, size, criteria, keyword);
         setData(serverData);
-      } catch (error) {
-        console.log(error);
+      } catch (reason) {
+        setError(getErrorMessage(reason));
       } finally {
         setLoading(false);
       }
@@ -33,7 +36,7 @@ const useForbiddenWords = (page: number, size: number, criteria: string, keyword
     fetchData();
   }, [page, size, criteria, keyword]);
 
-  return { data, loading };
+  return { data, loading, error };
 };
 
 export default useForbiddenWords;

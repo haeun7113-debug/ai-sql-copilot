@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from fastapi import Depends
 from typing import Literal
+from core.security import CurrentUser, require_developer
 from repository.database import get_db
 from schemas.term import TermReturn, TermCreate, TermListReturn, TermUpdate
 from services.term import create_term, select_terms
@@ -49,12 +50,13 @@ async def get_terms(
 # 프론트에서 단어를 조합하여 용어를 만들면 서버에서 그거 리턴해주기
 @term_router.post(
     "",
+    dependencies=[Depends(require_developer)],
     response_model=TermReturn,
 )
-async def post_term(data: TermCreate, db: Session = Depends(get_db)):
+async def post_term(data: TermCreate, user: CurrentUser, db: Session = Depends(get_db)):
     try:
         # new_term = create_term(db=db, data=data)
-        new_term = create_term(db=db, data=data)
+        new_term = create_term(db=db, data=data, user=user)
     except TermWordNotFound:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

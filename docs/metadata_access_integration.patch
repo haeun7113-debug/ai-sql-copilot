@@ -1,0 +1,108 @@
+--- a/mdSolution/server/main.py
++++ b/mdSolution/server/main.py
+@@ -8,7 +8,7 @@
+ from routers.word_router import word_router
+ from routers.schemaInfo_router import schemaInfo_router
+ from routers.commonCode_router import common_router
+-from core.security import get_current_user, require_developer
++from core.security import get_current_user
+ from routers.member_router import admin_users_router, auth_router
+ 
+ app = FastAPI(lifespan=lifespan, title="Board & User Project", version="1.0.0")
+@@ -24,16 +24,15 @@
+ 
+ # router 설정 - 개별 라우터 생성 후 포함
+ authenticated = [Depends(get_current_user)]
+-developers = [Depends(require_developer)]
+ app.include_router(auth_router)
+ app.include_router(admin_users_router)
+ app.include_router(notice_router, prefix="/notices", dependencies=authenticated)
+ app.include_router(free_board_router, prefix="/dict/free-boards", dependencies=authenticated)
+-app.include_router(forbiddenWord_router, prefix="/dict/forbiddenWord", dependencies=developers)
+-app.include_router(word_router, prefix="/dict/words", dependencies=developers)
+-app.include_router(common_router, prefix="/dict/commonCode", dependencies=developers)
+-app.include_router(schemaInfo_router, prefix="/schemaInfo", dependencies=developers)
+-app.include_router(term_router, prefix="/dict/terms", dependencies=developers)
++app.include_router(forbiddenWord_router, prefix="/dict/forbiddenWord", dependencies=authenticated)
++app.include_router(word_router, prefix="/dict/words", dependencies=authenticated)
++app.include_router(common_router, prefix="/dict/commonCode", dependencies=authenticated)
++app.include_router(schemaInfo_router, prefix="/schemaInfo", dependencies=authenticated)
++app.include_router(term_router, prefix="/dict/terms", dependencies=authenticated)
+ 
+ # AI Copilot 신규 라우터 (기존 라우터는 변경하지 않음)
+ from routers.aiChat_router import aiChat_router
+--- a/mdSolution/front/src/App.tsx
++++ b/mdSolution/front/src/App.tsx
+@@ -70,25 +70,29 @@
+                 <Route path=":id" element={<FreeBoardDetail />} />
+                 <Route path=":id/edit" element={<FreeBoardForm />} />
+               </Route>
+-              <Route element={<RequireRole roles={["M", "D"]} />}>
+-                <Route path="forbiddenWord">
+-                  <Route index element={<ForbiddenWordList />} />
++              <Route path="forbiddenWord">
++                <Route index element={<ForbiddenWordList />} />
++                <Route element={<RequireRole roles={["M", "D"]} />}>
+                   <Route path="write" element={<ForbiddenWordWrite />} />
+                   <Route path=":id/edit" element={<ForbiddenWordEdit />} />
+                 </Route>
+-                <Route path="words">
+-                  <Route index element={<WordList />} />
++              </Route>
++              <Route path="words">
++                <Route index element={<WordList />} />
++                <Route path=":id" element={<WordDetail />} />
++                <Route element={<RequireRole roles={["M", "D"]} />}>
+                   <Route path="write" element={<WordWrite />} />
+-                  <Route path=":id" element={<WordDetail />} />
+                   <Route path=":id/edit" element={<WordEdit />} />
+                 </Route>
+-                <Route path="terms">
+-                  <Route index element={<TermList />} />
++              </Route>
++              <Route path="terms">
++                <Route index element={<TermList />} />
++                <Route element={<RequireRole roles={["M", "D"]} />}>
+                   <Route path="write" element={<TermWrite />} />
+                 </Route>
+-                <Route path="schema" element={<SchemaCompare />} />
+-                <Route path="erd" element={<SchemaErd />} />
+               </Route>
++              <Route path="schema" element={<SchemaCompare />} />
++              <Route path="erd" element={<SchemaErd />} />
+             </Route>
+           </Route>
+         </Route>
+--- a/mdSolution/front/src/common/AppLayout.tsx
++++ b/mdSolution/front/src/common/AppLayout.tsx
+@@ -57,7 +57,7 @@
+                 자유게시판
+               </NavLink>
+ 
+-              {isStaff && (
++              {isSignedIn && (
+                 <>
+                   <span className="mx-2 h-4 w-px shrink-0 bg-slate-200" />
+ 
+--- a/mdSolution/front/src/common/Home.tsx
++++ b/mdSolution/front/src/common/Home.tsx
+@@ -182,7 +182,7 @@
+         </div>
+       </section>
+ 
+-      {isStaff && (
++      {isSignedIn && (
+         <>
+           {/* 이용 방법 : 단어 등록 → 용어 생성 → 스키마 점검 순서 (가로 3단) */}
+           <section className="mt-16">
+--- a/mdSolution/server/tests/test_member.py
++++ b/mdSolution/server/tests/test_member.py
+@@ -260,7 +260,7 @@
+             self.assertEqual(self.client.get("/admin/users", headers=headers).status_code, 403)
+             self.assertEqual(self.client.patch(f"/admin/users/{user_id}/role", headers=headers, json={"auth": "D"}).status_code, 403)
+             self.assertEqual(self.client.post("/notices", headers=headers, json={}).status_code, 403)
+-        self.assertEqual(self.client.get("/schemaInfo/list", headers=customer).status_code, 403)
++        self.assertEqual(self.client.get("/schemaInfo/erd", headers=customer).status_code, 200)
+         self.assertEqual(self.client.get("/schemaInfo/erd", headers=developer).status_code, 200)
+         self.assertEqual(self.client.get("/schemaInfo/erd", headers=master).status_code, 200)
+         self.assertEqual(self.client.get("/ai/chat/health", headers=customer).status_code, 200)

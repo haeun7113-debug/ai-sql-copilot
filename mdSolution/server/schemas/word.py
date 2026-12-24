@@ -66,6 +66,7 @@ class WordUpdate(BaseModel):
 # front에 리턴해줄 타입 정의
 # 단어 하나의 정보를 리턴
 class WordReturn(BaseModel):
+    can_edit: bool = False
     id: int
     logical_nm: str
     physical_nm: str

@@ -7,6 +7,7 @@ import {
 } from "../../apis/schemaCompareApi";
 import useSchemaCompareHook from "../../hooks/useSchemaCompareHook";
 import Pagination from "../../components/Pagination.tsx";
+import { getMenuAccess, useSession } from "../../hooks/useSession";
 
 const STATUS_LABEL: Record<string, string> = {
   A: "일치",
@@ -15,6 +16,8 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 const SchemaCompare = () => {
+  const { member, loading: sessionLoading, checkingAccess } = useSession();
+  const { isStaff } = getMenuAccess(member, sessionLoading || checkingAccess);
   const [searchParams, setSearchParams] = useSearchParams();
 
   const currentPage = Math.max(
@@ -102,7 +105,7 @@ const SchemaCompare = () => {
 
   // 스키마 수집
   const handleSchemaCollect = async () => {
-    if (collecting) return;
+    if (collecting || !isStaff) return;
 
     setCollecting(true);
 
@@ -172,7 +175,7 @@ const SchemaCompare = () => {
             </p>
           </div>
 
-          <div className="flex flex-col items-end gap-2">
+          {isStaff && <div className="flex flex-col items-end gap-2">
             <button
                 type="button"
                 onClick={handleSchemaCollect}
@@ -193,7 +196,7 @@ const SchemaCompare = () => {
                   "이번 화면에서 수집한 정보가 없습니다."
               )}
             </p>
-          </div>
+          </div>}
         </div>
 
         {/* 스키마 수집 결과 */}
