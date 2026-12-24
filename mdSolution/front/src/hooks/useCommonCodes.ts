@@ -13,6 +13,7 @@ export const initialCommonCode:CommonCodeType = {
 const useCommonCode = () => {
   const [commonCodeData, setCommonCodeData] = useState<CommonCodeType>(initialCommonCode);
   const [commonCodeLoading, setCommonCodeLoading] = useState<boolean>(true);
+  const [commonCodeError, setCommonCodeError] = useState(false);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -20,15 +21,17 @@ const useCommonCode = () => {
         setCommonCodeLoading(true);
         const serverData = await getCommonCode();
         setCommonCodeData(serverData);
+        setCommonCodeError(false);
       } catch (error) {
-        console.log(error);
+        console.error(error);
+        setCommonCodeError(true);
       } finally {
         setCommonCodeLoading(false);
       }
     };
     fetchData();
   }, []);
-  return { commonCodeData, commonCodeLoading };
+  return { commonCodeData, commonCodeLoading, commonCodeError };
 };
 
 export default useCommonCode;

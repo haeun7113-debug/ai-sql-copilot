@@ -9,7 +9,7 @@ class CommonCode(Base):
     __tablename__="tb_common_code"
 
     # code_id 는 묶음 이름 (dType, nmType ...) => 묶음을 자유롭게 추가할 수 있도록 값 제한 없음
-    code_id:Mapped[str] = mapped_column(String(20), nullable=False)
+    code_id:Mapped[str] = mapped_column("CD_ID", String(20), nullable=False)
     code_nm:Mapped[str] = mapped_column(String(50), nullable=False)
     code_val:Mapped[str] = mapped_column(String(10), primary_key=True)
     code_desc:Mapped[str] = mapped_column(String(300), nullable=False)

@@ -290,3 +290,6 @@ docs/
 - `mdSolution/server/repository/models/member.py`: `TB_EMAIL_VERIFICATION` 모델.
 - `mdSolution/server/sql/create_email_verification.sql`: 인증번호 테이블 생성 SQL.
 - `docs/profile_settings.md`: SMTP와 DB 설정 절차.
+
+- `mdSolution/server/repository/models/common_code.py`: Oracle `TB_COMMON_CODE.CD_ID` 매핑.
+- `mdSolution/server/sql/seed_common_codes.sql`: 표준 단어 데이터 타입 및 검색 기준 초기 코드.

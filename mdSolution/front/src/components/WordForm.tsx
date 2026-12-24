@@ -28,7 +28,7 @@ const WordForm = ({
   onSubmit: (word: WordCreate) => Promise<void>;
 }) => {
   // common_code 테이블에서 값 가져와서 넣어두기
-  const { commonCodeData } = useCommonCode();
+  const { commonCodeData, commonCodeLoading, commonCodeError } = useCommonCode();
   const navigate = useNavigate();
   // 빨간 지적 메세지 관리하기 위한 도구, 등록/수정 버튼 누르고 나서 거부당하는 경우만 뜨게 하기 위해서
   const [submitted, setSubmitted] = useState<boolean>(false);
@@ -301,7 +301,7 @@ const WordForm = ({
               className="w-full rounded-lg border border-slate-200 bg-white px-4 py-3 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
             >
               <option value={""} disabled>
-                타입을 선택하세요
+                {commonCodeLoading ? "타입을 불러오는 중..." : "타입을 선택하세요"}
               </option>
               {commonCodeData.dType.map((code, idx) => (
                 <option key={idx} value={code.code_val}>
@@ -309,6 +309,16 @@ const WordForm = ({
                 </option>
               ))}
             </select>
+            {commonCodeError && (
+              <p className="mt-2 text-xs text-red-600" role="alert">
+                데이터 타입 목록을 불러오지 못했습니다. 페이지를 새로고침해 주세요.
+              </p>
+            )}
+            {!commonCodeLoading && !commonCodeError && commonCodeData.dType.length === 0 && (
+              <p className="mt-2 text-xs text-red-600" role="alert">
+                등록된 데이터 타입이 없습니다. 관리자에게 공통 코드 등록을 요청해 주세요.
+              </p>
+            )}
 
             {/* 등록할때 타입 미선택 */}
             <div className="mt-2 h-4">
