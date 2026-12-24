@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { putWord } from "../../apis/wordApi";
 import WordForm from "../../components/WordForm";
 import type { WordCreate } from "../../types/word";
+import { getDictErrorMessage } from "../../utils/getDictErrorMessage";
 
 // 단어 등록 페이지에서 사용할 함수 만들어야함
 // api 함수중에 putWord 함수를 사용해야함
@@ -14,15 +16,17 @@ const WordWrite = () => {
   const navigate = useNavigate();
 
   const [searchParams] = useSearchParams();
-  const size = Number(searchParams.get("size"));
+  const size = Number(searchParams.get("size")) || 10;
+  const [errorMessage, setErrorMessage] = useState("");
 
   const onSubmit = async (newWord: WordCreate) => {
+    setErrorMessage("");
     try {
       const serverData = await putWord(newWord);
       console.log(`ID ${serverData} 단어가 등록되었습니다`);
       navigate(`/dict/words?page=${1}&size=${size}`);
     } catch (error) {
-      console.log(error);
+      setErrorMessage(getDictErrorMessage(error));
     }
   };
 
@@ -30,6 +34,7 @@ const WordWrite = () => {
     <div>
       {/* Form */}
       <WordForm onSubmit={onSubmit} />
+      {errorMessage && <p className="mt-4 text-sm text-red-600" role="alert">{errorMessage}</p>}
     </div>
   );
 };

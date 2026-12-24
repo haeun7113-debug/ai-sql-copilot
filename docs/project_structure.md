@@ -293,3 +293,5 @@ docs/
 
 - `mdSolution/server/repository/models/common_code.py`: Oracle `TB_COMMON_CODE.CD_ID` 매핑.
 - `mdSolution/server/sql/seed_common_codes.sql`: 표준 단어 데이터 타입 및 검색 기준 초기 코드.
+
+- `mdSolution/server/sql/create_word_id_sequence.sql`: 표준 단어 ID 자동 발급용 Oracle 시퀀스와 기본값.
