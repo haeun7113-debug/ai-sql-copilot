@@ -10,7 +10,7 @@ const formatDt = (updated_dt: string) => updated_dt.split("T")[0];
 
 const TermList = () => {
   const { member, loading: sessionLoading, checkingAccess } = useSession();
-  const { isStaff } = getMenuAccess(member, sessionLoading || checkingAccess);
+  const { isMaster } = getMenuAccess(member, sessionLoading || checkingAccess);
   // 논리명/물리명으로 검색 가능하게 해야 함
   const [searchParams, setSearchParams] = useSearchParams();
   const currentPage = Number(searchParams.get("page")) || 1;
@@ -102,7 +102,7 @@ const TermList = () => {
             표준 단어를 조합해서 만든 컬럼 용어를 관리합니다.
           </p>
         </div>
-        {isStaff && <Link
+        {isMaster && <Link
           to="/dict/terms/write"
           className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
         >

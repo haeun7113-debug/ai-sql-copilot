@@ -1,5 +1,30 @@
 # 프로젝트 구조 및 코드 역할
 
+## 표준 단어 등록 권한 변경 (2026-12-28)
+
+- 표준 단어 등록은 M만 허용하며 D·C는 차단한다. 아래 과거 설명 중 개발자의 표준 단어 등록 허용 정책은 이 항목으로 대체한다. 조회와 기존 소유권에 따른 수정·삭제 정책은 유지한다.
+- `mdSolution/server/routers/word_router.py`: 등록 POST에 `require_master`를 적용해 D·C 요청은 등록 서비스 호출 전에 403으로 차단한다.
+- `mdSolution/front/src/pages/Word/WordList.tsx`: 권한 확인을 마친 M에게만 등록 버튼을 표시한다. `pages/Word/WordWrite.tsx`는 M만 등록 폼을 마운트하며 직접 URL 접근과 권한 재확인 중에도 폼을 차단한다. 공통 라우팅 파일은 수정하지 않는다.
+- `mdSolution/server/tests/test_metadata_permissions.py`: D·C의 등록 차단 및 조회 유지, 서비스 미호출·데이터 미생성, M의 등록과 소유권 기록을 메모리 SQLite로 검증한다. 과거 개발자 소유 자료는 테스트 준비 단계에서 생성해 기존 수정·삭제 정책을 계속 검증한다. `tests/test_member.py`의 공통 라우터 권한 기대값도 반영한다.
+
+## 상세 권한 설정 기능 폐기 (2026-12-28)
+
+- 회원 관리의 사전별 상세 권한 부여·회수 기능을 폐기했다. 아래 과거 기록 중 상세 권한 설정·부여·적용에 관한 설명은 이 항목으로 대체한다. 기본 M·D·C 등급 변경과 기존 세션 폐기는 유지한다.
+- `mdSolution/front/src/pages/Admin/MemberManager.tsx`: 상세 권한 설정 버튼·열·패널 연결을 제거한다. `apis/memberApi.ts`는 관련 타입과 조회·저장 함수를 제거한다. `pages/Admin/MetadataPermissionPanel.tsx`는 기존 파일 경로를 보존하되 아무 UI나 API 호출도 제공하지 않는다.
+- `mdSolution/server/routers/member_router.py`: `GET/PUT /admin/users/{id}/metadata-permissions` 라우트를 제거한다. 해당 URL은 404를 반환하며 OpenAPI에도 노출되지 않는다.
+- `mdSolution/server/services/metadata_permissions.py`: 기존 DB에 저장된 상세 권한을 더 이상 읽거나 적용하지 않는다. M은 전체 관리, D는 단어·금지어 등록 및 본인 자료 변경만 허용한다. 표준 용어 등록은 M 전용이다. `services/metadata_grants.py`는 폐기된 권한 부여·조회 로직을 제거하고 테이블 부재 판별 및 기존 권한 기록 정리만 유지한다.
+- `repository/models/metadata_grant.py`, `schemas/metadata_permission.py`, 관련 SQL·마이그레이션 파일은 호환성과 이력 보존을 위해 유지한다. 상세 권한 테이블을 신규로 생성할 필요는 없으며 실제 DB의 기존 테이블·자료를 삭제하지 않는다. 사전 등록·본인 자료 변경에는 기존 소유권 테이블이 계속 필요하다.
+- `mdSolution/server/tests/test_metadata_permissions.py`: 폐기된 API의 404 및 OpenAPI 제외, 기존 부여 기록이 있어도 타인 자료 변경 차단, 본인·마스터 권한 유지, 등급 변경 시 기존 기록 정리를 메모리 SQLite로 검증한다.
+- `mdSolution/server/tests/test_member.py`: 공통 라우터 회귀 테스트에서도 개발자의 표준 용어 등록이 403으로 차단되는 정책을 반영한다.
+
+## 표준 용어 등록 권한 변경 (2026-12-28)
+
+- 표준 용어는 M만 등록할 수 있고 D는 조회만 가능하다. C의 등록 권한도 차단하며 기존 메뉴·페이지 접근 제한은 유지한다. 아래 2026-12-24 사전 정책 중 표준 용어 등록에 관한 설명은 이 정책으로 대체한다. 표준 단어·금지어 정책은 기존과 같다.
+- `mdSolution/server/routers/term_router.py`: 등록 POST에 `require_master`를 적용한다. 기존 개발자 권한 부여 여부와 관계없이 D·C는 403으로 차단한다. 표준 용어 수정·삭제 API는 아직 미구현이다.
+- `mdSolution/front/src/pages/Term/TermList.tsx`: 권한 확인이 끝난 M에게만 등록 버튼을 표시한다.
+- `mdSolution/front/src/pages/Term/TermWrite.tsx`: 페이지 안에서 M 권한을 확인한 뒤 등록 폼을 마운트한다. D·C의 직접 URL 접근은 입력 폼과 초기 단어 조회를 차단하며 권한 재확인 중에도 폼을 숨긴다. 공통 `App.tsx` 변경은 없다.
+- `mdSolution/server/tests/test_metadata_permissions.py`: M의 등록·소유권 기록, 기존 용어 권한이 부여된 D 및 C의 등록 차단, 서비스 미호출과 데이터 미생성, 조회 유지 여부를 메모리 SQLite로 검증한다.
+
 ## 사전 소유권 권한 변경 (2026-12-24)
 
 - 목표 정책: M은 전체 관리, D는 사전 등록 및 본인 자료 수정·삭제, C는 사전·스키마 비교·ERD 조회·검색만 허용한다. 게시판 소유권과 공지사항의 기존 정책(모두 조회, M만 작성·변경)은 유지한다.

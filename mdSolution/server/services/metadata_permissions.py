@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from repository.models.member import User
 from repository.models.metadata_owner import MetadataOwner
-from services.metadata_grants import granted_resources, missing_permission_table, STORAGE_MESSAGE
+from services.metadata_grants import missing_permission_table, STORAGE_MESSAGE
 
 
 def record_owner(db: Session, resource_type: str, resource_id: int, user: User) -> None:
@@ -24,8 +24,6 @@ def editable_ids(db: Session, resource_type: str, ids: list[int], user: User, *,
         return set(ids)
     if user.auth != "D" or not ids:
         return set()
-    if resource_type in granted_resources(db, user):
-        return set(ids)
     try:
         return set(db.scalars(select(MetadataOwner.resource_id).where(
             MetadataOwner.resource_type == resource_type,
@@ -50,7 +48,7 @@ def annotate_permissions(db: Session, resource_type: str, items: list, user: Use
 
 def require_owner(db: Session, resource_type: str, resource_id: int, user: User) -> None:
     if resource_id not in editable_ids(db, resource_type, [resource_id], user, strict=True):
-        raise HTTPException(403, "본인 자료만 변경할 수 있습니다. 다른 사람의 자료는 관리자의 별도 권한이 필요합니다.")
+        raise HTTPException(403, "본인 자료만 변경할 수 있습니다. 다른 사람의 자료는 마스터만 변경할 수 있습니다.")
 
 
 def remove_owner(db: Session, resource_type: str, resource_id: int) -> None:

@@ -33,7 +33,7 @@ type Domain_yn = "Y" | "N" | "";
 
 const WordList = () => {
   const { member, loading: sessionLoading, checkingAccess } = useSession();
-  const { isStaff } = getMenuAccess(member, sessionLoading || checkingAccess);
+  const { isMaster } = getMenuAccess(member, sessionLoading || checkingAccess);
   const [searchParams, setSearchParams] = useSearchParams();
   const currentPage = Number(searchParams.get("page")) || 1;
   const size = Number(searchParams.get("size")) || 10;
@@ -159,7 +159,7 @@ const WordList = () => {
             컬럼명을 만들 때 사용하는 표준 단어를 관리합니다.
           </p>
         </div>
-        {isStaff && <Link
+        {isMaster && <Link
           to="/dict/words/write"
           className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
         >

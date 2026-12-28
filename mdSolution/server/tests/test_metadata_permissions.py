@@ -75,10 +75,30 @@ class MetadataPermissionTests(unittest.TestCase):
         self.enterContext(patch("services.word.select_commonCode", return_value={"dType": [{"code_val": "DATE"}]}))
 
     def create_word(self):
+        # Seed historical developer-owned data independently of registration access.
+        from schemas.word import WordCreate
+        from services.word import create
+
+        with Session(self.engine) as db:
+            return create(db, WordCreate(**self.word_payload), self.user).id
+
+    def test_word_registration_is_master_only(self):
+        with patch("routers.word_router.create") as create:
+            for role in ("D", "C"):
+                with self.subTest(role=role):
+                    self.user = User(id=10, auth=role)
+                    result = self.client.post("/dict/words", json=self.word_payload)
+                    self.assertEqual(result.status_code, 403, result.text)
+                    self.assertEqual(self.client.get("/dict/words").status_code, 200)
+            create.assert_not_called()
+        with Session(self.engine) as db:
+            self.assertIsNone(db.scalar(select(Word.id)))
+        self.user = User(id=1, auth="M")
         result = self.client.post("/dict/words", json=self.word_payload)
         self.assertEqual(result.status_code, 200, result.text)
         with Session(self.engine) as db:
-            return db.scalar(select(Word.id))
+            word_id = db.scalar(select(Word.id))
+            self.assertEqual(db.get(MetadataOwner, ("word", word_id)).user_id, 1)
 
     def test_word_ownership_and_legacy(self):
         word_id = self.create_word()
@@ -144,12 +164,32 @@ class MetadataPermissionTests(unittest.TestCase):
 
     def test_term_owner_recorded(self):
         word_id = self.create_word()
+        self.user = User(id=1, auth="M")
         result = self.client.post("/dict/terms", json={"word_ids": [word_id], "term_desc": "용어 설명"})
         self.assertEqual(result.status_code, 200, result.text)
         with Session(self.engine) as db:
-            self.assertEqual(db.get(MetadataOwner, ("term", result.json()["id"])).user_id, 10)
+            self.assertEqual(db.get(MetadataOwner, ("term", result.json()["id"])).user_id, 1)
+
+    def test_term_registration_is_master_only_even_with_legacy_grant(self):
+        word_id = self.create_word()
+        with Session(self.engine) as db:
+            db.add(MetadataGrant(user_id=10, resource_type="term", granted_by=1))
+            db.commit()
+        with patch("routers.term_router.create_term") as create:
+            for role in ("D", "C"):
+                with self.subTest(role=role):
+                    self.user = User(id=10, auth=role)
+                    result = self.client.post("/dict/terms", json={
+                        "word_ids": [word_id], "term_desc": "차단 대상",
+                    })
+                    self.assertEqual(result.status_code, 403, result.text)
+                    self.assertEqual(self.client.get("/dict/terms").status_code, 200)
+            create.assert_not_called()
+        with Session(self.engine) as db:
+            self.assertIsNone(db.scalar(select(Term.id)))
 
     def test_creation_rolls_back_when_ownership_fails(self):
+        self.user = User(id=1, auth="M")
         for path, payload, model, kind in (
             ("/dict/words", self.word_payload, Word, "word"),
             ("/dict/forbiddenWord", self.forbidden_payload, ForbiddenWord, "forbidden"),
@@ -179,64 +219,45 @@ class MetadataPermissionTests(unittest.TestCase):
         self.assertEqual(result.status_code, 503, result.text)
         with Session(self.engine) as db:
             self.assertEqual(len(db.scalars(select(ForbiddenWord.id)).all()), 1)
-        self.user = User(id=1, auth="M")
-        result = self.client.get("/admin/users/11/metadata-permissions")
-        self.assertEqual(result.status_code, 200, result.text)
-        self.assertFalse(result.json()["available"])
-        result = self.client.put("/admin/users/11/metadata-permissions", json={"resources": ["forbidden"]})
-        self.assertEqual(result.status_code, 503, result.text)
 
-    def test_administrator_grants_scoped_access_and_revokes_immediately(self):
+    def test_detailed_permission_routes_removed(self):
+        permissions = "/admin/users/11/metadata-permissions"
+        for role in ("M", "D", "C"):
+            with self.subTest(role=role):
+                self.user = User(id=1 if role == "M" else 11, auth=role)
+                self.assertEqual(self.client.get(permissions).status_code, 404)
+                self.assertEqual(self.client.put(permissions, json={"resources": ["word"]}).status_code, 404)
+        self.assertFalse(any("metadata-permissions" in path for path in self.app.openapi()["paths"]))
+
+    def test_legacy_grants_do_not_allow_other_users_data_changes(self):
         word_id = self.create_word()
         self.assertEqual(self.client.post("/dict/forbiddenWord", json=self.forbidden_payload).status_code, 200)
         with Session(self.engine) as db:
             forbidden_id = db.scalar(select(ForbiddenWord.id))
+            for resource in ("word", "forbidden"):
+                db.add(MetadataGrant(user_id=11, resource_type=resource, granted_by=1))
+            db.commit()
+        word = f"/dict/words/{word_id}"
         forbidden = f"/dict/forbiddenWord/{forbidden_id}"
-        permissions = "/admin/users/11/metadata-permissions"
         self.user = User(id=11, auth="D")
-        self.assertEqual(self.client.put(forbidden, json=self.forbidden_payload).status_code, 403)
-        self.assertEqual(self.client.get(permissions).status_code, 403)
-        self.assertEqual(self.client.put(permissions, json={"resources": ["forbidden"]}).status_code, 403)
+        for path, payload in ((word, self.word_payload), (forbidden, self.forbidden_payload)):
+            with self.subTest(path=path):
+                self.assertFalse(self.client.get(path).json()["can_edit"])
+                self.assertEqual(self.client.put(path, json=payload).status_code, 403)
+        self.assertEqual(self.client.delete(word).status_code, 403)
         self.user = User(id=1, auth="M")
-        result = self.client.put(permissions, json={"resources": ["forbidden", "forbidden"]})
-        self.assertEqual(result.status_code, 200, result.text)
-        self.assertEqual(result.json()["resources"], ["forbidden"])
-        with Session(self.engine) as db:
-            self.assertEqual(db.get(MetadataGrant, (11, "forbidden")).granted_by, 1)
-            self.assertEqual(db.get(User, 11).auth, "D")
-        self.user = User(id=11, auth="D")
-        self.assertTrue(self.client.get(forbidden).json()["can_edit"])
         self.assertEqual(self.client.put(forbidden, json=self.forbidden_payload).status_code, 200)
-        self.assertEqual(self.client.put(f"/dict/words/{word_id}", json=self.word_payload).status_code, 403)
-        self.assertEqual(self.client.delete(f"/dict/words/{word_id}").status_code, 403)
-        self.user = User(id=1, auth="M")
-        self.assertEqual(self.client.put(permissions, json={"resources": []}).status_code, 200)
-        self.user = User(id=11, auth="D")
-        self.assertFalse(self.client.get(forbidden).json()["can_edit"])
-        self.assertEqual(self.client.put(forbidden, json=self.forbidden_payload).status_code, 403)
-        # Word permission also permits deleting shared legacy data and cleans ownership.
-        self.user = User(id=1, auth="M")
-        self.assertEqual(self.client.put(permissions, json={"resources": ["word"]}).status_code, 200)
-        self.user = User(id=11, auth="D")
-        self.assertEqual(self.client.delete(f"/dict/words/{word_id}").status_code, 200)
+        self.assertEqual(self.client.delete(word).status_code, 200)
 
-    def test_permission_input_validation_and_role_downgrade_cleanup(self):
+    def test_role_downgrade_cleans_legacy_grants(self):
+        with Session(self.engine) as db:
+            db.add(MetadataGrant(user_id=11, resource_type="word", granted_by=1))
+            db.commit()
         self.user = User(id=1, auth="M")
-        permissions = "/admin/users/11/metadata-permissions"
-        for target in (1, 12):
-            result = self.client.put(f"/admin/users/{target}/metadata-permissions", json={"resources": ["word"]})
-            self.assertEqual(result.status_code, 409, result.text)
-        self.assertEqual(self.client.put("/admin/users/999/metadata-permissions", json={"resources": []}).status_code, 404)
-        for payload in ({"resources": ["admin"]}, {"resources": [], "granted_by": 11}):
-            self.assertEqual(self.client.put(permissions, json=payload).status_code, 422)
-        self.assertEqual(self.client.put(permissions, json={"resources": ["word"]}).status_code, 200)
         self.assertEqual(self.client.patch("/admin/users/11/role", json={"auth": "C"}).status_code, 200)
         self.assertEqual(self.client.patch("/admin/users/11/role", json={"auth": "D"}).status_code, 200)
-        self.assertEqual(self.client.get(permissions).json()["resources"], [])
-        self.user = User(id=12, auth="C")
-        self.assertEqual(self.client.put(permissions, json={"resources": ["word"]}).status_code, 403)
-        self.app.dependency_overrides.pop(get_current_user)
-        self.assertEqual(self.client.get(permissions).status_code, 401)
+        with Session(self.engine) as db:
+            self.assertIsNone(db.get(MetadataGrant, (11, "word")))
 
     def test_missing_grant_table_preserves_owner_access(self):
         word_id = self.create_word()

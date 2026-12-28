@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from fastapi import Depends
 from typing import Literal
-from core.security import CurrentUser, require_developer
+from core.security import CurrentUser, require_developer, require_master
 from services.metadata_permissions import annotate_permissions
 from repository.database import get_db
 from schemas.word import (
@@ -123,7 +123,7 @@ async def get_word(id: int, user: CurrentUser, db: Session = Depends(get_db)):
 # POST + http://localhost:8000/dict/words
 @word_router.post(
     "",
-    dependencies=[Depends(require_developer)],
+    dependencies=[Depends(require_master)],
     response_model=dict,
 )
 async def post_word(data: WordCreate, user: CurrentUser, db: Session = Depends(get_db)):

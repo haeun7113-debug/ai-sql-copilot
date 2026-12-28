@@ -4,6 +4,7 @@ import { getForbiddenWords } from "../../apis/forbiddenWordApi";
 import { postTerm } from "../../apis/termApi";
 import { getWords } from "../../apis/wordApi";
 import { initialWordListResponse } from "../../hooks/useWords";
+import { getMenuAccess, useSession } from "../../hooks/useSession";
 import type { SearchStatusType, TermCreate } from "../../types/term";
 import type { WordListResponse, WordResponse } from "../../types/word";
 import { getDictErrorMessage } from "../../utils/getDictErrorMessage";
@@ -12,6 +13,24 @@ import { getDictErrorMessage } from "../../utils/getDictErrorMessage";
 const TERM_DESC_MAX_BYTES = 300;
 
 const TermWrite = () => {
+  const { member, loading, checkingAccess } = useSession();
+  const { isMaster } = getMenuAccess(member, loading || checkingAccess);
+
+  if (loading || checkingAccess) {
+    return <p role="status">권한 확인 중…</p>;
+  }
+  if (!isMaster) {
+    return (
+      <section className="space-y-3">
+        <h1 className="text-2xl font-bold">용어 등록은 마스터만 가능합니다</h1>
+        <Link to="/dict/terms" className="text-indigo-600">용어 목록으로 이동</Link>
+      </section>
+    );
+  }
+  return <TermWriteForm />;
+};
+
+const TermWriteForm = () => {
   const navigate = useNavigate();
   const [searchKeyword, setSearchKeyword] = useState<string>("");
 

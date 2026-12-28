@@ -55,6 +55,8 @@ class RoleAccessTests(unittest.TestCase):
                     # 허용된 요청 중 본문이 필요한 경우에만 입력 검증(422)에 도달한다.
                     allowed = 200 if method == "DELETE" or url.endswith("/collect") else 422
                     expected = {None: 401, "C": 403}.get(role, allowed)
+                    if role == "D" and method == "POST" and url in ("/dict/terms", "/dict/words"):
+                        expected = 403
                     with self.subTest(role=role, method=method, url=url):
                         response = client.request(method, url)
                         self.assertEqual(response.status_code, expected)

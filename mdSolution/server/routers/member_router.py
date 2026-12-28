@@ -24,8 +24,6 @@ from schemas.member import (
     SignupRequest,
 )
 from services import member
-from schemas.metadata_permission import MetadataPermissionResponse, MetadataPermissionUpdate
-from services.metadata_grants import get_permissions, set_permissions
 
 
 class AuthRoute(APIRoute):
@@ -143,16 +141,3 @@ def update_role(
     id: Annotated[int, Path(ge=1, le=9_999_999_999)], data: RoleChange, db: DbSession
 ):
     return member.change_role(db, id, data.auth)
-
-
-@admin_users_router.get("/{id}/metadata-permissions", response_model=MetadataPermissionResponse)
-def get_metadata_permissions(id: Annotated[int, Path(ge=1, le=9_999_999_999)], db: DbSession):
-    return get_permissions(db, id)
-
-
-@admin_users_router.put("/{id}/metadata-permissions", response_model=MetadataPermissionResponse)
-def update_metadata_permissions(
-    id: Annotated[int, Path(ge=1, le=9_999_999_999)], data: MetadataPermissionUpdate,
-    db: DbSession, administrator: Annotated[User, Depends(require_master)],
-):
-    return set_permissions(db, id, data.resources, administrator)

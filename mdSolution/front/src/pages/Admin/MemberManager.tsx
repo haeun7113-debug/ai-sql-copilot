@@ -8,9 +8,7 @@ import {
 
 import type {
   Role,
-  Member,
 } from "../../apis/memberApi";
-import MetadataPermissionPanel from "./MetadataPermissionPanel";
 import { BUTTON_BLUE, BUTTON_WHITE } from "../../common/buttonStyles";
 import { getErrorMessage } from "../../utils/getErrorMessage";
 
@@ -24,7 +22,6 @@ export default function MemberManager() {
   const [loading, setLoading] = useState(true);
   const [changing, setChanging] = useState<number | null>(null);
   const [error, setError] = useState("");
-  const [permissionMember, setPermissionMember] = useState<Member | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -47,7 +44,6 @@ export default function MemberManager() {
   }
 
   async function update(id: number, role: "C" | "D") {
-    setPermissionMember(null);
     setChanging(id);
     setError("");
     try {
@@ -95,7 +91,7 @@ export default function MemberManager() {
       <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
         <table className="w-full text-left text-sm">
           <thead className="bg-slate-100">
-            <tr>{["아이디", "이름", "이메일", "전화번호", "권한", "다른 사람 자료 변경"].map((label) => <th key={label} className="px-4 py-3" scope="col">{label}</th>)}</tr>
+            <tr>{["아이디", "이름", "이메일", "전화번호", "권한"].map((label) => <th key={label} className="px-4 py-3" scope="col">{label}</th>)}</tr>
           </thead>
           <tbody className="divide-y divide-slate-200">
             {data?.items.map((member) => (
@@ -118,22 +114,14 @@ export default function MemberManager() {
                     </select>
                   ) : member.auth === "M" ? "마스터" : "권한 없음"}
                 </td>
-                <td className="px-4 py-3">
-                  {member.auth === "D" ? (
-                    <button type="button" className={BUTTON_WHITE} disabled={loading || changing !== null}
-                      aria-label={`${member.user_id} 다른 사람 자료 변경 권한 설정`}
-                      onClick={() => setPermissionMember(member)}>권한 설정</button>
-                  ) : member.auth === "M" ? "전체 관리" : "개발자만 부여 가능"}
-                </td>
               </tr>
             ))}
             {!loading && data?.items.length === 0 && (
-              <tr><td className="px-4 py-5 text-slate-600" colSpan={6}>검색 결과가 없습니다.</td></tr>
+              <tr><td className="px-4 py-5 text-slate-600" colSpan={5}>검색 결과가 없습니다.</td></tr>
             )}
           </tbody>
         </table>
       </div>
-      {permissionMember && <MetadataPermissionPanel key={permissionMember.id} member={permissionMember} onClose={() => setPermissionMember(null)} />}
       <div className="flex items-center justify-end gap-3">
         <button className={BUTTON_WHITE} disabled={loading || changing !== null || search.page <= 1} onClick={() => applySearch({ ...search, page: search.page - 1 })}>이전</button>
         <span className="text-sm text-slate-600">{search.page} / {Math.max(1, Math.ceil((data?.total ?? 0) / PAGE_SIZE))}</span>
