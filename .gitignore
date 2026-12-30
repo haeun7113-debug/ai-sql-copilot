@@ -39,3 +39,4 @@ dist/
 !/data/evaluation/.gitkeep
 /data/uploads/
 docs/2차 프로젝트 환경설정.txt
+mdSolution/server/qwen/test_qwen4.py

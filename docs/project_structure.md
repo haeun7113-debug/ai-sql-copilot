@@ -1,5 +1,10 @@
 # 프로젝트 구조 및 코드 역할
 
+## Qwen4 연결 확인 (2026-12-30)
+
+- `mdSolution/server/qwen/test_qwen4.py`: 공용 Qwen4 API의 모델 목록과 채팅 응답을 확인하는 독립 실행 스크립트다. 프로젝트 백엔드의 AI 채팅 호출 흐름에는 연결되지 않았다.
+- `mdSolution/server/qwen/.env`: 테스트 스크립트가 같은 폴더에서 읽는 로컬 전용 설정 파일이다. `QWEN_BASE_URL`과 `QWEN_API_KEY`를 담으며 Git에서 제외한다. 백엔드의 `mdSolution/server/.env`와 별도로 읽힌다.
+
 ## 스키마 비교 사유 및 추천 후보 (2026-12-30)
 
 - `mdSolution/server/services/schema_comparison.py`: 컬럼 설명 없음, 해당 표준 용어 없음, 컬럼명·타입·길이 불일치 사유를 코드와 메시지로 생성한다. 복수 불일치를 모두 반환하며 설명이 없으면 표준 용어 부재로 단정하지 않는다. 추천 후보에 물리명 완전 일치 또는 대소문자·앞뒤 공백 정규화 일치 근거를 붙인다.
