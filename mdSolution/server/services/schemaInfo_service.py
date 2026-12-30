@@ -189,6 +189,7 @@ def insert_schema_info(db: Session):
         column_count = len(rows)
 
         inserted_count = 0
+        updated_count = 0
         skipped_count = 0
 
         for row in rows:
@@ -196,22 +197,59 @@ def insert_schema_info(db: Session):
                 row["table_nm"] + "_" + str(row["column_seq"])
             )
 
-            # 동일한 ID가 이미 존재하는지 확인
-            exists = db.execute(
+            values = {
+                "ID": schema_id,
+                "TABLE_NM": row["table_nm"],
+                "TABLE_COMMENT": row["table_comment"],
+                "COLUMN_SEQ": row["column_seq"],
+                "COLUMN_NM": row["column_nm"],
+                "COLUMN_COMMENT": row["column_comment"],
+                "DATA_TYPE": row["data_type"],
+                "DATA_LENGTH": row["data_length"],
+                "NULL_YN": row["null_yn"],
+                "PK_YN": row["pk_yn"],
+            }
+
+            existing = db.execute(
                 text("""
-                    SELECT 1
+                    SELECT TABLE_NM, TABLE_COMMENT, COLUMN_SEQ, COLUMN_NM,
+                           COLUMN_COMMENT, DATA_TYPE, DATA_LENGTH, NULL_YN, PK_YN
                     FROM TB_SCHEMA_INFO
                     WHERE ID = :ID
                 """),
                 {"ID": schema_id},
             ).first()
 
-            # 이미 존재하면 건너뛰기
-            if exists:
-                skipped_count += 1
+            if existing:
+                current = tuple(existing)
+                latest = tuple(values[key] for key in (
+                    "TABLE_NM", "TABLE_COMMENT", "COLUMN_SEQ", "COLUMN_NM",
+                    "COLUMN_COMMENT", "DATA_TYPE", "DATA_LENGTH", "NULL_YN", "PK_YN",
+                ))
+                if current == latest:
+                    skipped_count += 1
+                    continue
+
+                db.execute(
+                    text("""
+                        UPDATE TB_SCHEMA_INFO
+                        SET TABLE_NM = :TABLE_NM,
+                            TABLE_COMMENT = :TABLE_COMMENT,
+                            COLUMN_SEQ = :COLUMN_SEQ,
+                            COLUMN_NM = :COLUMN_NM,
+                            COLUMN_COMMENT = :COLUMN_COMMENT,
+                            DATA_TYPE = :DATA_TYPE,
+                            DATA_LENGTH = :DATA_LENGTH,
+                            NULL_YN = :NULL_YN,
+                            PK_YN = :PK_YN,
+                            UPDATE_DT = CURRENT_TIMESTAMP
+                        WHERE ID = :ID
+                    """),
+                    values,
+                )
+                updated_count += 1
                 continue
 
-            # 존재하지 않으면 INSERT
             db.execute(
                 text("""
                     INSERT INTO TB_SCHEMA_INFO (
@@ -238,18 +276,7 @@ def insert_schema_info(db: Session):
                         :PK_YN
                     )
                 """),
-                {
-                    "ID": schema_id,
-                    "TABLE_NM": row["table_nm"],
-                    "TABLE_COMMENT": row["table_comment"],
-                    "COLUMN_SEQ": row["column_seq"],
-                    "COLUMN_NM": row["column_nm"],
-                    "COLUMN_COMMENT": row["column_comment"],
-                    "DATA_TYPE": row["data_type"],
-                    "DATA_LENGTH": row["data_length"],
-                    "NULL_YN": row["null_yn"],
-                    "PK_YN": row["pk_yn"],
-                },
+                values,
             )
 
             inserted_count += 1
@@ -262,6 +289,7 @@ def insert_schema_info(db: Session):
                 timespec="seconds"
             ),
             "inserted_count": inserted_count,
+            "updated_count": updated_count,
             "skipped_count": skipped_count,
             "table_count": table_count,
             "column_count": column_count

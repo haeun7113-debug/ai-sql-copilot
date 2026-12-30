@@ -14,6 +14,7 @@ export interface SchemaCollectResponse {
   message: string;
   started_dt: string;
   inserted_count: number;
+  updated_count: number;
   skipped_count: number;
   table_count: number;
   column_count: number;

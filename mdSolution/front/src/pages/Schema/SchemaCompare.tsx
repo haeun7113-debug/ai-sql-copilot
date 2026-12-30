@@ -205,7 +205,9 @@ const SchemaCompare = () => {
               <p className="text-emerald-700">
                 {collectInfo.message}: 새로 추가{" "}
                 <strong>{collectInfo.inserted_count}건</strong>,
-                이미 있음{" "}
+                갱신{" "}
+                <strong>{collectInfo.updated_count}건</strong>,
+                변경 없음{" "}
                 <strong>{collectInfo.skipped_count}건</strong>
               </p>
 
