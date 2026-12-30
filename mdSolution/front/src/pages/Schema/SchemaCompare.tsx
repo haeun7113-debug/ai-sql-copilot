@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { Fragment, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   getSchemaCollect,
@@ -45,7 +45,7 @@ const SchemaCompare = () => {
       criteria,
       keyword,
   );
-  console.log(data);
+  const [expandedRow, setExpandedRow] = useState<string | null>(null);
 
   // 페이지 변경
   const onPageChange = (newPage: number) => {
@@ -57,7 +57,8 @@ const SchemaCompare = () => {
     });
   };
 
-  const [searchText, setSearchText] = useState(keyword);
+  const [searchDraft, setSearchDraft] = useState({ keyword, text: keyword });
+  const searchText = searchDraft.keyword === keyword ? searchDraft.text : keyword;
 
   const [collectInfo, setCollectInfo] =
       useState<SchemaCollectResponse | null>(null);
@@ -65,10 +66,6 @@ const SchemaCompare = () => {
   const [collecting, setCollecting] = useState(false);
   const [showCollectResult, setShowCollectResult] =
       useState(false);
-
-  useEffect(() => {
-    setSearchText(keyword);
-  }, [keyword]);
 
   // 검색 조건 URL 업데이트
   const updateParams = (updates: Record<string, string>) => {
@@ -300,7 +297,7 @@ const SchemaCompare = () => {
               <input
                   type="text"
                   value={searchText}
-                  onChange={(event) => setSearchText(event.target.value)}
+                  onChange={(event) => setSearchDraft({ keyword, text: event.target.value })}
                   placeholder="테이블명, 컬럼명 또는 용어 검색"
                   className="w-full min-w-0 rounded-lg border border-slate-200 px-4 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 lg:w-80"
               />
@@ -315,8 +312,8 @@ const SchemaCompare = () => {
           </div>
 
           {/* 비교 테이블 */}
-          <div className="mt-5 rounded-lg border border-slate-200">
-            <table className="w-full table-fixed text-xs">
+          <div className="mt-5 overflow-x-auto rounded-lg border border-slate-200">
+            <table className="w-full min-w-[1000px] table-fixed text-xs">
               <thead className="border-b border-slate-200 bg-slate-50">
               <tr className="border-b border-slate-200 text-xs">
                 <th
@@ -394,10 +391,14 @@ const SchemaCompare = () => {
                   data.items.map((item, index) => {
                     const status = item.match_status;
                     const mismatch = isMismatch(status);
+                    const rowKey = `${currentPage}-${item.table_nm}-${item.column_seq}-${index}`;
+                    const isExpanded = expandedRow === rowKey;
+                    const hasDetails = status !== "A";
+                    const detailId = `schema-detail-${currentPage}-${index}`;
 
                     return (
+                      <Fragment key={rowKey}>
                         <tr
-                            key={`${item.table_nm}-${item.column_seq}-${index}`}
                             className="transition hover:bg-slate-50"
                         >
                           <td
@@ -474,43 +475,71 @@ const SchemaCompare = () => {
                                 : ""}
                           </td>
 
-                          <td className="border-l border-slate-100 px-4 py-3 text-center">
+                          <td className="border-l border-slate-100 px-4 py-3 text-left align-top">
                         <span
                             className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${statusClass(status)}`}
                         >
                           {STATUS_LABEL[status] ?? "미확인"}
                         </span>
-                            {item.comparison_reasons.length > 0 && (
-                                <ul className="mt-2 space-y-1 text-left text-xs text-slate-600">
-                                  {item.comparison_reasons.map((reason) => (
-                                      <li key={reason.code}>{reason.message}</li>
-                                  ))}
-                                </ul>
+                            {item.comparison_reasons[0] && (
+                              <p className="mt-2 break-words font-medium text-slate-700">
+                                {item.comparison_reasons[0].message}
+                                {item.comparison_reasons.length > 1 && ` 외 ${item.comparison_reasons.length - 1}건`}
+                              </p>
                             )}
-                            {status !== "A" && (
-                                <details className="mt-2 text-left text-xs">
-                                  <summary className="cursor-pointer text-indigo-600">
-                                    추천 후보 {item.recommended_terms.length}개
-                                  </summary>
-                                  <p className="mt-2 text-slate-500">이름 기준 후보이며 의미 확인이 필요합니다.</p>
-                                  {item.recommended_terms.length === 0 ? (
-                                      <p className="mt-1 text-slate-500">물리명이 일치하는 용어가 없습니다.</p>
-                                  ) : (
-                                      <ul className="mt-2 space-y-3">
-                                        {item.recommended_terms.map((term) => (
-                                            <li key={term.id} className="break-words rounded bg-indigo-50 p-2">
-                                              <p className="font-medium">{term.term_nm}</p>
-                                              <p className="mt-1 font-mono">{term.term_phy_nm}</p>
-                                              <p>{term.data_type}{term.data_size != null ? `(${term.data_size})` : ""}</p>
-                                              <p className="mt-1 text-slate-500">{term.reason}</p>
-                                            </li>
-                                        ))}
-                                      </ul>
-                                  )}
-                                </details>
+                            {hasDetails && (
+                              <button
+                                type="button"
+                                aria-expanded={isExpanded}
+                                aria-controls={detailId}
+                                onClick={() => setExpandedRow(isExpanded ? null : rowKey)}
+                                className="mt-2 font-medium text-indigo-700 underline underline-offset-2 hover:text-indigo-900"
+                              >
+                                {isExpanded ? "상세 닫기" : `상세 보기 · 추천 ${item.recommended_terms.length}개`}
+                              </button>
                             )}
                           </td>
                         </tr>
+                        {hasDetails && isExpanded && (
+                          <tr id={detailId} className="bg-slate-50/80">
+                            <td colSpan={7} className="border-t border-slate-200 px-5 py-5">
+                              <div className="grid gap-6 text-sm lg:grid-cols-2">
+                                <section aria-label="비교 사유">
+                                  <h3 className="font-semibold text-slate-800">비교 사유</h3>
+                                  {item.comparison_reasons.length > 0 ? (
+                                    <ul className="mt-3 flex flex-wrap gap-2">
+                                      {item.comparison_reasons.map((reason) => (
+                                        <li key={reason.code} className="rounded-md border border-amber-200 bg-white px-3 py-2 text-amber-900">
+                                          {reason.message}
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  ) : (
+                                    <p className="mt-3 text-slate-500">표시할 비교 사유가 없습니다.</p>
+                                  )}
+                                </section>
+                                <section aria-label="추천 표준 용어">
+                                  <h3 className="font-semibold text-slate-800">추천 표준 용어</h3>
+                                  <p className="mt-1 text-xs text-slate-500">물리명 기준 후보입니다. 자동으로 연결되지 않으므로 의미를 확인해 주세요.</p>
+                                  {item.recommended_terms.length > 0 ? (
+                                    <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                                      {item.recommended_terms.map((term) => (
+                                        <li key={term.id} className="rounded-lg border border-indigo-100 bg-white p-3">
+                                          <p className="font-semibold text-slate-800">{term.term_nm}</p>
+                                          <p className="mt-1 font-mono text-xs text-slate-600">{term.term_phy_nm} · {term.data_type}{term.data_size != null ? `(${term.data_size})` : ""}</p>
+                                          <p className="mt-2 text-xs text-indigo-700">{term.reason}</p>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  ) : (
+                                    <p className="mt-3 text-slate-500">물리명이 일치하는 용어가 없습니다.</p>
+                                  )}
+                                </section>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
                     );
                   })
               )}
