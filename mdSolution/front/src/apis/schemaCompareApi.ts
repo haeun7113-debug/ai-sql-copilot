@@ -50,6 +50,8 @@ export const getSchemaList = async (
       term_type: getValue(row, "term_type"),
       term_size: getValue(row, "term_size"),
       match_status: getValue(row, "match_status"),
+      comparison_reasons: getValue(row, "comparison_reasons") ?? [],
+      recommended_terms: getValue(row, "recommended_terms") ?? [],
       column_seq: getValue(row, "column_seq"),
     })),
   };

@@ -1,8 +1,11 @@
 from sqlalchemy.orm import Session
-from sqlalchemy import select, func, text
+from sqlalchemy import select, func, text, bindparam
 from datetime import datetime
 from collections import OrderedDict
 from repository.models.schema_model import SchemaInfo
+from services.schema_comparison import (
+    comparison_reasons, normalize_physical_name, term_recommendation,
+)
 
 
 import math
@@ -42,13 +45,7 @@ LEFT JOIN (
       AND PK.COLUMN_NAME = C.COLUMN_NAME
 ORDER BY C.TABLE_NAME, C.COLUMN_ID
 """
-SCHEMA_COMPARE_SELECT_SQL = """
-SELECT
-    FILTERED.*,
-    COUNT(*) OVER() AS TOTAL_COUNT
-FROM (
-    SELECT *
-    FROM (
+SCHEMA_COMPARISON_SQL = """
         SELECT
             A.TABLE_NM,
             A.COLUMN_NM,
@@ -60,9 +57,10 @@ FROM (
             B.DATA_TYPE AS TERM_TYPE,
             B.DATA_SIZE AS TERM_SIZE,
             CASE
-                WHEN B.TERM_NM IS NULL THEN 'C'
+                WHEN TRIM(A.COLUMN_COMMENT) IS NULL OR B.TERM_NM IS NULL THEN 'C'
                 WHEN A.DATA_TYPE = B.DATA_TYPE
-                 AND A.DATA_LENGTH = B.DATA_SIZE
+                 AND (A.DATA_LENGTH = B.DATA_SIZE OR
+                      (B.DATA_SIZE IS NULL AND B.DATA_TYPE IN ('DATE', 'TIMESTAMP', 'CLOB')))
                  AND A.COLUMN_NM = B.TERM_PHY_NM
                 THEN 'A'
                 ELSE 'B'
@@ -71,7 +69,11 @@ FROM (
         FROM TB_SCHEMA_INFO A
         LEFT JOIN TB_TERM B
             ON A.COLUMN_COMMENT = B.TERM_NM
-    )
+"""
+SCHEMA_COMPARE_SELECT_SQL = f"""
+SELECT FILTERED.*, COUNT(*) OVER() AS TOTAL_COUNT
+FROM (
+    SELECT * FROM ({SCHEMA_COMPARISON_SQL})
     WHERE (:criteria IS NULL OR MATCH_STATUS = :criteria)
       AND (
             :keyword IS NULL
@@ -87,40 +89,33 @@ OFFSET :offset ROWS
 FETCH NEXT :size ROWS ONLY
 """
 
-SCHEMA_SELECT_COUNT = """
-SELECT
-	COUNT(*) AS ALL_COUNT,
-	SUM(CASE
-            WHEN B.TERM_NM IS NOT NULL
-             AND A.DATA_TYPE = B.DATA_TYPE
-             AND A.DATA_LENGTH = B.DATA_SIZE
-             AND A.COLUMN_NM = B.TERM_PHY_NM
-            THEN 1
-            ELSE 0
-        END) AS A_COUNT,
-    SUM(CASE
-            WHEN B.TERM_NM IS NOT NULL
-             AND (
-                    A.DATA_TYPE <> B.DATA_TYPE
-                 OR A.DATA_LENGTH <> B.DATA_SIZE
-                 OR A.COLUMN_NM <> B.TERM_PHY_NM
-                 OR A.DATA_TYPE IS NULL
-                 OR B.DATA_TYPE IS NULL
-                 OR A.DATA_LENGTH IS NULL
-                 OR B.DATA_SIZE IS NULL
-                 OR A.COLUMN_NM IS NULL
-                 OR B.TERM_PHY_NM IS NULL
-             )
-            THEN 1
-            ELSE 0
-        END) AS B_COUNT,
-    SUM(CASE
-            WHEN B.TERM_NM IS NULL THEN 1
-            ELSE 0
-        END) AS C_COUNT
-FROM TB_SCHEMA_INFO A
-LEFT JOIN TB_TERM B ON (A.COLUMN_COMMENT = B.TERM_NM)
+# 목록과 같은 판정식을 집계에도 사용한다 (검색·페이징 적용 전).
+SCHEMA_SELECT_COUNT = f"""
+SELECT COUNT(*) AS ALL_COUNT,
+       COALESCE(SUM(CASE WHEN MATCH_STATUS = 'A' THEN 1 ELSE 0 END), 0) AS A_COUNT,
+       COALESCE(SUM(CASE WHEN MATCH_STATUS = 'B' THEN 1 ELSE 0 END), 0) AS B_COUNT,
+       COALESCE(SUM(CASE WHEN MATCH_STATUS = 'C' THEN 1 ELSE 0 END), 0) AS C_COUNT
+FROM ({SCHEMA_COMPARISON_SQL})
 """
+
+
+def select_term_candidates(db: Session, items):
+    names = sorted({normalize_physical_name(item["column_nm"])
+                    for item in items if item["match_status"] != "A"
+                    and normalize_physical_name(item["column_nm"])})
+    candidates = {}
+    query = text("""
+        SELECT ID, TERM_NM, TERM_PHY_NM, DATA_TYPE, DATA_SIZE
+        FROM TB_TERM
+        WHERE UPPER(TRIM(TERM_PHY_NM)) IN :names
+        ORDER BY TERM_NM, TERM_PHY_NM, ID
+    """).bindparams(bindparam("names", expanding=True))
+    # Oracle IN 개수 제한을 피하며 페이지 단위로 일괄 조회한다.
+    for start in range(0, len(names), 500):
+        for row in db.execute(query, {"names": names[start:start + 500]}).mappings().all():
+            term = {key.lower(): value for key, value in row.items()}
+            candidates.setdefault(normalize_physical_name(term["term_phy_nm"]), []).append(term)
+    return candidates
 
 def select_schema_count(db:Session):
     result = db.execute(text(SCHEMA_SELECT_COUNT))
@@ -163,6 +158,16 @@ def select_schema_compare_list(
         {key: value for key, value in row.items() if key != "total_count"}
         for row in rows
     ]
+
+    candidates = select_term_candidates(db, items)
+    for item in items:
+        item["comparison_reasons"] = comparison_reasons(item)
+        item["recommended_terms"] = sorted(
+            [term_recommendation(item["column_nm"], term)
+             for term in candidates.get(normalize_physical_name(item["column_nm"]), [])]
+            if item["match_status"] != "A" else [],
+            key=lambda term: term["reason_code"] != "PHYSICAL_NAME_EXACT",
+        )
 
     return {
         "items": items,

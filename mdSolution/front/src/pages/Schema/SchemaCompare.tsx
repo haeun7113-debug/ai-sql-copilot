@@ -428,11 +428,8 @@ const SchemaCompare = () => {
 
                           <td
                               className={`break-words px-4 py-3 font-mono text-xs ${
-                                  mismatch &&
-                                  (
-                                      item.data_type !== item.term_type ||
-                                      String(item.data_size ?? "") !==
-                                      String(item.term_size ?? "")
+                                  mismatch && item.comparison_reasons.some(
+                                      (reason) => ["DATA_TYPE_MISMATCH", "DATA_SIZE_MISMATCH"].includes(reason.code)
                                   )
                                       ? mismatchClass
                                       : "text-slate-500"
@@ -483,6 +480,35 @@ const SchemaCompare = () => {
                         >
                           {STATUS_LABEL[status] ?? "미확인"}
                         </span>
+                            {item.comparison_reasons.length > 0 && (
+                                <ul className="mt-2 space-y-1 text-left text-xs text-slate-600">
+                                  {item.comparison_reasons.map((reason) => (
+                                      <li key={reason.code}>{reason.message}</li>
+                                  ))}
+                                </ul>
+                            )}
+                            {status !== "A" && (
+                                <details className="mt-2 text-left text-xs">
+                                  <summary className="cursor-pointer text-indigo-600">
+                                    추천 후보 {item.recommended_terms.length}개
+                                  </summary>
+                                  <p className="mt-2 text-slate-500">이름 기준 후보이며 의미 확인이 필요합니다.</p>
+                                  {item.recommended_terms.length === 0 ? (
+                                      <p className="mt-1 text-slate-500">물리명이 일치하는 용어가 없습니다.</p>
+                                  ) : (
+                                      <ul className="mt-2 space-y-3">
+                                        {item.recommended_terms.map((term) => (
+                                            <li key={term.id} className="break-words rounded bg-indigo-50 p-2">
+                                              <p className="font-medium">{term.term_nm}</p>
+                                              <p className="mt-1 font-mono">{term.term_phy_nm}</p>
+                                              <p>{term.data_type}{term.data_size != null ? `(${term.data_size})` : ""}</p>
+                                              <p className="mt-1 text-slate-500">{term.reason}</p>
+                                            </li>
+                                        ))}
+                                      </ul>
+                                  )}
+                                </details>
+                            )}
                           </td>
                         </tr>
                     );
