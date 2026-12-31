@@ -2,8 +2,10 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from repository.database import get_db
 from sqlalchemy import text
 from sqlalchemy.orm import Session
-from core.security import CurrentUser, require_developer
+from core.security import CurrentUser, require_master, require_developer
 from services.metadata_permissions import annotate_permissions
+from schemas.word_search import WordSearchRequest, WordSearchResponse
+from services.forbidden_search import search_forbidden
 
 
 from schemas.forbiddenWord import (
@@ -20,6 +22,12 @@ from exceptions.forbiddenWord_exception import (
 )
 
 forbiddenWord_router = APIRouter(tags=["ForbiddenWord"])
+
+
+@forbiddenWord_router.post("/ai-search", response_model=WordSearchResponse,
+                           dependencies=[Depends(require_developer)])
+def ai_search_forbidden(data: WordSearchRequest, db: Session = Depends(get_db)):
+    return search_forbidden(db, data.query)
 
 
 # 전체 조회 : GET+ http://localhost:8000/dict/forbiddenWords
@@ -40,7 +48,7 @@ async def get_forbiddenWords(
 # 하나 추가 : POST+ http://localhost:8000/dict/forbiddenWords
 @forbiddenWord_router.post(
     "",
-    dependencies=[Depends(require_developer)],
+    dependencies=[Depends(require_master)],
     response_model=dict,
 )
 async def post_forbiddenWord(
@@ -76,7 +84,7 @@ async def get_forbiddenWord(id: int, user: CurrentUser, db: Session = Depends(ge
 # 하나만 수정 : PUT+ http://localhost:8000/boards/1 + 수정데이터
 @forbiddenWord_router.put(
     "/{id}",
-    dependencies=[Depends(require_developer)],
+    dependencies=[Depends(require_master)],
     response_model=dict,
 )
 async def put_forbiddenWord(

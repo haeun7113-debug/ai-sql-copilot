@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { getErdSchema } from "../../apis/schemaCompareApi.ts";
 import type { SchemaTable } from "../../types/schema.ts";
 import "./erd.css";
+import CopilotPanel from "../../components/CopilotPanel";
 
 export default function SchemaErd() {
   const [tables, setTables] = useState<SchemaTable[]>([]);
@@ -75,6 +76,8 @@ export default function SchemaErd() {
           </div>
         </div>
 
+        <CopilotPanel task="erd" title="AI 테이블 구조 설명" placeholder="참고 정보의 테이블 역할과 키 구조를 설명해줘. 추정 관계는 구분해줘."
+          context={JSON.stringify({ scope: "검색 결과 중 앞 5개 테이블, 테이블당 앞 12개 컬럼만 포함", tables: filteredTables.slice(0, 5).map(({ table_nm, columns }) => ({ table_nm, columns: columns.slice(0, 12).map(({ column_nm, data_type, null_yn, pk_yn }) => ({ column_nm, data_type, null_yn, pk_yn })) })) }, null, 2)} />
         <div className="erd-toolbar">
           <input
               type="text"

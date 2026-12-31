@@ -1,9 +1,18 @@
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { getMenuAccess, useSession } from "../../hooks/useSession";
 import { putForbiddenWord } from "../../apis/forbiddenWordApi";
 import ForbiddenWordForm from "../../components/ForbiddenWordForm";
 import type { ForbiddenWordUpSert } from "../../types/forbiddenWord";
 
 const ForbiddenWordWrite = () => {
+  const { member, loading, checkingAccess } = useSession();
+  const { isMaster } = getMenuAccess(member, loading || checkingAccess);
+  if (loading || checkingAccess) return <p role="status">권한 확인 중…</p>;
+  if (!isMaster) return <section><p>금칙어 등록은 마스터만 가능합니다.</p><Link to="/dict/forbiddenWord" className="text-indigo-600">금칙어 검색으로 이동</Link></section>;
+  return <ForbiddenWordWriteForm />;
+};
+
+const ForbiddenWordWriteForm = () => {
   const navigate = useNavigate();
 
   const [searchParams] = useSearchParams();

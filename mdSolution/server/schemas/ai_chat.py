@@ -1,8 +1,15 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from schemas.copilot import CopilotRequest
 
 class AiChatRequest(BaseModel):
-    question: str = Field(min_length=1, max_length=2000)
+    model_config = ConfigDict(str_strip_whitespace=True)
+    question: str = Field(min_length=2, max_length=2000)
     conversation_id: str | None = None
+
+    @field_validator("question")
+    @classmethod
+    def reject_identifiers(cls, value):
+        return CopilotRequest.reject_identifiers(value)
 
 class AiChatResponse(BaseModel):
     mode: str = "mock"

@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import Pagination from "../../components/Pagination";
+import WordAiSearch from "../../components/WordAiSearch";
 import useCommonCode from "../../hooks/useCommonCodes";
 import useWords from "../../hooks/useWords";
 import { getMenuAccess, useSession } from "../../hooks/useSession";
@@ -166,6 +167,8 @@ const WordList = () => {
           ➕ 단어 등록
         </Link>}
       </div>
+
+      <WordAiSearch />
 
       {/* Tab : 전체 / 도메인 Y / 도메인 N */}
       <div className="mb-4 flex gap-2">

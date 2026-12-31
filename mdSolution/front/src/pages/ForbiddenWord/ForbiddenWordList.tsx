@@ -1,12 +1,15 @@
-import { useState, type ChangeEvent } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useEffect, useState, type ChangeEvent } from "react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import Pagination from "../../components/Pagination";
+import ForbiddenAiSearch from "../../components/ForbiddenAiSearch";
 import useForbiddenWords from "../../hooks/useForbiddenWords";
 import { getMenuAccess, useSession } from "../../hooks/useSession";
 
 const ForbiddenWordList = () => {
+  const location = useLocation();
+  const incoming = location.state?.copilotDraft;
   const { member, loading: sessionLoading, checkingAccess } = useSession();
-  const { isStaff } = getMenuAccess(member, sessionLoading || checkingAccess);
+  const { isMaster } = getMenuAccess(member, sessionLoading || checkingAccess);
   const [searchParams, setSearchParams] = useSearchParams();
   const currentPage = Number(searchParams.get("page")) || 1;  // 현재 페이지
   const size = Number(searchParams.get("size")) || 10;        // 페이지당 항목 수  
@@ -66,7 +69,7 @@ const ForbiddenWordList = () => {
   };
 
   // 목록 맨 아래에서 페이지 누르면 새 목록의 처음부터 보이게 하는 목적
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  useEffect(() => { window.scrollTo({ top: 0, behavior: "smooth" }); }, [currentPage]);
 
   // return: 조건이 참이면 해당 JSX를 반환하고 컴포넌트의 나머지 렌더링 코드를 실행하지 않습니다.
   // <p>Loading...</p>: 로딩 중이라는 문구를 화면에 표시합니다. 이런 처리를 조건부 렌더링이라고 합니다.
@@ -78,7 +81,7 @@ const ForbiddenWordList = () => {
     <div>
       <div className="mb-8 text-sm text-slate-400">
         Home <span className="mx-2">/</span>
-        <span className="text-slate-600">게시판</span>
+        <span className="text-slate-600">금칙어 검색</span>
       </div>
 
       <div className="mb-8 flex items-end justify-between">
@@ -87,10 +90,12 @@ const ForbiddenWordList = () => {
 
           <p className="mt-2 text-slate-500">표준으로 사용할 수 없는 단어를 검색하세요.</p>
         </div>
-          {isStaff && <Link to="/dict/forbiddenWord/write" className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700">
+          {isMaster && <Link to="/dict/forbiddenWord/write" className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700">
             ✍️ 등록
           </Link>}
       </div>
+
+      <ForbiddenAiSearch key={location.key} initialQuery={incoming?.task === "forbidden" && typeof incoming.question === "string" ? incoming.question : ""} />
 
       {/* Search */}
       <div className="mb-6 flex gap-2">
@@ -128,7 +133,7 @@ const ForbiddenWordList = () => {
 
       {/* Count */}
       <div className="mb-3 text-sm text-slate-500">
-        전체 <span className="font-semibold text-slate-900">{total}</span>개의 게시글
+        전체 <span className="font-semibold text-slate-900">{total}</span>개의 금칙어
       </div>
 
       {/* Table */}
@@ -162,7 +167,7 @@ const ForbiddenWordList = () => {
           </td>
 
           <td className="px-6 py-5">
-            {isStaff && post.can_edit ? <Link
+            {isMaster && post.can_edit ? <Link
               to={`/dict/forbiddenWord/${post.id}/edit`}
               className="font-medium text-slate-700 transition-colors hover:text-indigo-600"
             >

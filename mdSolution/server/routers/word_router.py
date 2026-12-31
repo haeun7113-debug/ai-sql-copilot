@@ -27,6 +27,8 @@ from exceptions.word import (
     DTypeNotInCommonCode,
     DSizeRequired,
 )
+from schemas.word_search import WordSearchRequest, WordSearchResponse
+from services.word_search import search_words
 
 # 웹페이지에서 구현하고 싶은 기능
 
@@ -47,6 +49,13 @@ from exceptions.word import (
 
 
 word_router = APIRouter(tags=["Words"])
+
+
+# Static route must precede /{id}. Explicit role dependency also protects isolated mounts.
+@word_router.post("/ai-search", response_model=WordSearchResponse,
+                  dependencies=[Depends(require_developer)])
+def ai_search_words(data: WordSearchRequest, db: Session = Depends(get_db)):
+    return search_words(db, data.query)
 
 
 # CRUD 구현하기

@@ -7,6 +7,7 @@ from repository.models.forbiddenWord_model import ForbiddenWord
 from repository.models.member import User
 from services.metadata_permissions import record_owner
 import math
+from services.dictionary_search import normalized_column, normalize
 from exceptions.term import (
     TermAlreadyExist,
     TermNameTooLong,
@@ -38,17 +39,18 @@ def select_terms(db: Session, page: int, size: int, criteria: str, keyword: str)
 
     # criteria : "", LOGICAL, PHYSICAL
     if keyword:
+        normalized_keyword = normalize(keyword) or keyword
         if criteria == "":
             query = query.filter(
                 or_(
-                    Term.term_nm.contains(keyword),
-                    Term.term_phy_nm.contains(keyword.upper()),
+                    normalized_column(Term.term_nm).contains(normalized_keyword, autoescape=True),
+                    normalized_column(Term.term_phy_nm).contains(normalized_keyword, autoescape=True),
                 )
             )
         elif criteria == "LOGICAL":
-            query = query.filter(Term.term_nm.contains(keyword))
+            query = query.filter(normalized_column(Term.term_nm).contains(normalized_keyword, autoescape=True))
         elif criteria == "PHYSICAL":
-            query = query.filter(Term.term_phy_nm.contains(keyword.upper()))
+            query = query.filter(normalized_column(Term.term_phy_nm).contains(normalized_keyword, autoescape=True))
 
     total = query.count()
     offset = (page - 1) * size

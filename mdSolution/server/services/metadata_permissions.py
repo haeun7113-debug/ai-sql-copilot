@@ -22,6 +22,8 @@ def record_owner(db: Session, resource_type: str, resource_id: int, user: User) 
 def editable_ids(db: Session, resource_type: str, ids: list[int], user: User, *, strict: bool = False) -> set[int]:
     if user.auth == "M":
         return set(ids)
+    if resource_type == "forbidden":
+        return set()
     if user.auth != "D" or not ids:
         return set()
     try:

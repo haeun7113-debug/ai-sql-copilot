@@ -4,6 +4,7 @@ import { getAvailability } from "../apis/wordApi";
 import useCommonCode from "../hooks/useCommonCodes";
 import type { WordCreate, WordResponse } from "../types/word";
 import { getDictErrorMessage } from "../utils/getDictErrorMessage";
+import CopilotPanel from "./CopilotPanel";
 
 // 서버 schemas/word.py 의 physical_pattern 과 같은 규칙 (영문 2~10자)
 const PHYSICAL_PATTERN = /^[A-Za-z]{2,10}$/;
@@ -155,6 +156,8 @@ const WordForm = ({
         </p>
       </div>
 
+      <CopilotPanel task="word" title="AI 단어 입력 검토" placeholder="입력한 단어의 영문 약어와 설명을 검토해줘"
+        context={JSON.stringify(wordForm, null, 2)} />
       <form
         className="rounded-xl border border-slate-200 bg-white p-8"
         onSubmit={(e) => {

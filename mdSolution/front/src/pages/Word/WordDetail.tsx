@@ -1,6 +1,7 @@
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { deleteWord } from "../../apis/wordApi";
 import useWord from "../../hooks/useWord";
+import CopilotPanel from "../../components/CopilotPanel";
 
 // useWord라는 훅을 불러와서 디테일 페이지에서 처음만 보여주면 됨
 // URL의 /dict/words/:id 로 주소창 이동하면서 페이지 로딩되는 개념이기 때문에 id를 받고 넘기면 됨
@@ -53,6 +54,8 @@ const WordDetail = () => {
         <span className="text-slate-600">단어 상세</span>
       </div>
 
+      <CopilotPanel task="word" title="AI 표준 단어 해설" placeholder="이 단어의 의미와 약어 사용 시 주의점을 설명해줘"
+        context={JSON.stringify({ logical_nm, physical_nm, data_type, data_size, domain_yn, des }, null, 2)} />
       {/* 예시 값(고객) : 나중에 서버에서 받은 word 값으로 바꾸기 */}
       <article className="rounded-xl border border-slate-200 bg-white">
         {/* Header */}

@@ -8,6 +8,7 @@ import { getMenuAccess, useSession } from "../../hooks/useSession";
 import type { SearchStatusType, TermCreate } from "../../types/term";
 import type { WordListResponse, WordResponse } from "../../types/word";
 import { getDictErrorMessage } from "../../utils/getDictErrorMessage";
+import CopilotPanel from "../../components/CopilotPanel";
 
 // 서버 schemas/term.py 의 TERM_DESC_MAX_BYTES 와 같은 값 (DB 가 바이트 단위라 한글은 1글자 3바이트)
 const TERM_DESC_MAX_BYTES = 300;
@@ -172,6 +173,8 @@ const TermWriteForm = () => {
         </p>
       </div>
 
+      <CopilotPanel task="term" title="AI 단어 조합 검토" placeholder="선택한 단어의 조합 순서와 설명 초안을 검토해줘"
+        context={JSON.stringify({ selectedWords: selectedWords.map(({ logical_nm, physical_nm, domain_yn, data_type, data_size }) => ({ logical_nm, physical_nm, domain_yn, data_type, data_size })), description: termDesc }, null, 2)} />
       <form
         className="rounded-xl border border-slate-200 bg-white p-8"
         onSubmit={onSubmitTerm}

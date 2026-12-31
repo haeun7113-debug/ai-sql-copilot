@@ -1,5 +1,5 @@
 export interface AiChatResponse {
-  mode: "mock";
+  mode: "mock" | "qwen" | "dictionary";
   question: string;
   stages: string[];
   sql_example: string;

@@ -3,8 +3,11 @@ import { updateForbiddenWord } from "../../apis/forbiddenWordApi";
 import ForbiddenWordForm from "../../components/ForbiddenWordForm";
 import useForbiddenWord from "../../hooks/useForbiddenWord";
 import type { ForbiddenWordUpSert } from "../../types/forbiddenWord";
+import { getMenuAccess, useSession } from "../../hooks/useSession";
 
 const ForbiddenWordEdit = () => {
+  const { member, loading: sessionLoading, checkingAccess } = useSession();
+  const { isMaster } = getMenuAccess(member, sessionLoading || checkingAccess);
   const navigate = useNavigate();
 
   const { id } = useParams();
@@ -27,12 +30,12 @@ const ForbiddenWordEdit = () => {
     });
   };
 
-  if (loading) {
+  if (loading || sessionLoading || checkingAccess) {
     return <p>게시글을 불러오는 중입니다.</p>;
   }
 
-  if (!forbiddenWord.can_edit) {
-    return <p role="alert">본인이 등록한 자료만 수정할 수 있습니다. 기존 공용 자료는 관리자에게 문의하세요.</p>;
+  if (!isMaster || !forbiddenWord.can_edit) {
+    return <p role="alert">금칙어 수정은 마스터만 가능합니다. 금칙어 목록에서 검색·조회해주세요.</p>;
   }
 
   return (

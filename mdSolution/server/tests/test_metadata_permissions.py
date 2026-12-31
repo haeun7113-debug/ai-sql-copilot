@@ -130,11 +130,15 @@ class MetadataPermissionTests(unittest.TestCase):
 
     def test_forbidden_ownership_and_role(self):
         path = "/dict/forbiddenWord"
+        with patch("routers.forbiddenWord_router.create") as create:
+            self.assertEqual(self.client.post(path, json=self.forbidden_payload).status_code, 403)
+            create.assert_not_called()
+        self.user = User(id=1, auth="M")
         result = self.client.post(path, json={**self.forbidden_payload, "user_id": 11})
         self.assertEqual(result.status_code, 200, result.text)
         with Session(self.engine) as db:
             target_id = db.scalar(select(ForbiddenWord.id))
-            self.assertEqual(db.get(MetadataOwner, ("forbidden", target_id)).user_id, 10)
+            self.assertEqual(db.get(MetadataOwner, ("forbidden", target_id)).user_id, 1)
         detail = f"{path}/{target_id}"
         self.assertEqual(self.client.put(detail, json=self.forbidden_payload).status_code, 200)
         self.user = User(id=11, auth="D")
@@ -147,6 +151,29 @@ class MetadataPermissionTests(unittest.TestCase):
         self.assertFalse(self.client.get(detail).json()["can_edit"])
         self.assertEqual(self.client.put(detail, json=self.forbidden_payload).status_code, 403)
 
+    def test_legacy_forbidden_owner_and_grant_are_read_only_for_developer(self):
+        with Session(self.engine) as db:
+            db.add(ForbiddenWord(id=100, **self.forbidden_payload))
+            db.add(MetadataOwner(resource_type="forbidden", resource_id=100, user_id=10))
+            db.add(MetadataGrant(user_id=10, resource_type="forbidden", granted_by=1))
+            db.commit()
+        path = "/dict/forbiddenWord/100"
+        self.assertFalse(self.client.get(path).json()["can_edit"])
+        with patch("routers.forbiddenWord_router.update") as update:
+            self.assertEqual(self.client.put(path, json=self.forbidden_payload).status_code, 403)
+            update.assert_not_called()
+        from services.forbiddenWord_service import create, update
+        from schemas.forbiddenWord import ForbiddenWordUpSert
+        from fastapi import HTTPException
+        from unittest.mock import MagicMock
+        for operation in (lambda db: create(db, ForbiddenWordUpSert(**self.forbidden_payload), self.user),
+                          lambda db: update(db, 100, ForbiddenWordUpSert(**self.forbidden_payload), self.user)):
+            db = MagicMock()
+            with self.assertRaises(HTTPException) as error:
+                operation(db)
+            self.assertEqual(error.exception.status_code, 403)
+            db.query.assert_not_called()
+            db.get.assert_not_called()
     def test_customer_mutations_denied_before_services(self):
         self.user = User(id=10, auth="C")
         for method, path, payload in (
@@ -204,8 +231,10 @@ class MetadataPermissionTests(unittest.TestCase):
 
     def test_missing_permission_tables_keep_dictionary_visible(self):
         word_id = self.create_word()
+        self.user = User(id=1, auth="M")
         result = self.client.post("/dict/forbiddenWord", json=self.forbidden_payload)
         self.assertEqual(result.status_code, 200, result.text)
+        self.user = User(id=10, auth="D")
         MetadataGrant.__table__.drop(self.engine)
         MetadataOwner.__table__.drop(self.engine)
         for path in ("/dict/forbiddenWord", "/dict/words"):
@@ -216,7 +245,9 @@ class MetadataPermissionTests(unittest.TestCase):
         result = self.client.put(f"/dict/words/{word_id}", json=self.word_payload)
         self.assertEqual(result.status_code, 503, result.text)
         result = self.client.post("/dict/forbiddenWord", json=self.forbidden_payload)
-        self.assertEqual(result.status_code, 503, result.text)
+        self.assertEqual(result.status_code, 403, result.text)
+        self.user = User(id=1, auth="M")
+        self.assertEqual(self.client.post("/dict/forbiddenWord", json=self.forbidden_payload).status_code, 503)
         with Session(self.engine) as db:
             self.assertEqual(len(db.scalars(select(ForbiddenWord.id)).all()), 1)
 
@@ -231,6 +262,7 @@ class MetadataPermissionTests(unittest.TestCase):
 
     def test_legacy_grants_do_not_allow_other_users_data_changes(self):
         word_id = self.create_word()
+        self.user = User(id=1, auth="M")
         self.assertEqual(self.client.post("/dict/forbiddenWord", json=self.forbidden_payload).status_code, 200)
         with Session(self.engine) as db:
             forbidden_id = db.scalar(select(ForbiddenWord.id))

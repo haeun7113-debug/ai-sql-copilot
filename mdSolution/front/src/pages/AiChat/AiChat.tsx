@@ -1,64 +1,20 @@
-import { useRef, useState } from "react";
-import type { FormEvent } from "react";
-import { Link } from "react-router-dom";
-import { useAiChat } from "../../hooks/useAiChat";
+﻿import { Link } from "react-router-dom";
 import { useFileUpload } from "../../hooks/useFileUpload";
-import type { AttachedQuestion } from "../../types/file";
+import { getMenuAccess, useSession } from "../../hooks/useSession";
 import FileUploader from "../../components/upload/FileUploader";
-import { QuestionFiles } from "../../components/upload/AttachmentList";
-import SqlViewer from "../../components/sql/SqlViewer";
-import ValidationResult from "../../components/sql/ValidationResult";
-import DataTable from "../../components/chart/DataTable";
-export default function AiChat() {
-  const [question, setQuestion] = useState("서울 지점별 매출을 알려줘");
-  const [attachedQuestions, setAttachedQuestions] = useState<AttachedQuestion[]>([]);
-  const nextId = useRef(0);
-  const { result, busy, error, send } = useAiChat();
-  const upload = useFileUpload();
-  const hasAttachments = upload.attachments.length > 0;
+import CopilotPanel from "../../components/CopilotPanel";
+import { copilotTasks } from "../../utils/copilotTasks";
+import type { CopilotTask } from "../../apis/copilotApi";
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const text = question.trim();
-    if (busy || upload.busy || upload.hasFailures || !text) return;
-    if (!hasAttachments) {
-      void send(text);
-      return;
-    }
-    const files = upload.takeAttachments();
-    const item = { id: ++nextId.current, question: text, attachment_ids: files.map((file) => file.id), files };
-    setAttachedQuestions((current) => [...current, item]);
-    setQuestion("");
-  }
-  return <section className="space-y-5 rounded-lg border border-slate-200 bg-white p-6">
-    <h1 className="text-2xl font-bold">AI SQL Copilot</h1>
-    <p className="text-sm text-slate-600">첨부 파일의 데이터와 기초 통계를 확인할 수 있습니다. 파일 없는 질문은 기존 개발용 예시 결과를 표시합니다.</p>
-    <nav className="flex flex-wrap gap-4 text-sm text-indigo-700">
-      <Link to="/ai/sql">SQL 기록</Link><Link to="/ai/analysis">데이터 분석</Link><Link to="/ai/reports">보고서</Link><Link to="/ai/models">모델 관리 계획</Link>
-    </nav>
-    <form className="space-y-3" onSubmit={submit}>
-      <label htmlFor="ai-question" className="block font-medium">자연어 질문</label>
-      <textarea id="ai-question" className="w-full rounded-md border border-slate-300 p-3" value={question} maxLength={2000} required onChange={(e) => setQuestion(e.target.value)} />
-      <FileUploader upload={upload} />
-      <button className="rounded-md bg-indigo-600 px-4 py-2 text-white disabled:opacity-50"
-        disabled={busy || upload.busy || upload.hasFailures || !question.trim()}>
-        {busy ? "요청 중" : hasAttachments ? "첨부 파일과 질문 남기기" : "Mock 분석 요청"}
-      </button>
-    </form>
-    {attachedQuestions.length > 0 && <section aria-live="polite" className="space-y-2">
-      <h2 className="font-semibold">이 화면에 남긴 파일 질문</h2>
-      {attachedQuestions.map((item) => (
-        <article key={item.id} className="space-y-2 rounded border border-indigo-100 bg-indigo-50 p-3">
-          <p className="whitespace-pre-wrap wrap-anywhere">{item.question}</p>
-          <QuestionFiles files={item.files} />
-        </article>
-      ))}
-    </section>}
-    {error && <p role="alert" className="text-red-700">{error}</p>}
-    {result && <div className="space-y-3">
-      <h2 className="font-semibold">예정 처리 단계</h2><p>{result.stages.join(" → ")}</p>
-      <h2 className="font-semibold">SQL 예시 (미실행)</h2><SqlViewer sql={result.sql_example}/><ValidationResult/>
-      <h2 className="font-semibold">가상 조회 결과</h2><DataTable rows={result.rows}/><p>{result.summary}</p>
-    </div>}
+export default function AiChat() {
+  const upload = useFileUpload();
+  const { member, loading, checkingAccess } = useSession();
+  const { isStaff } = getMenuAccess(member, loading || checkingAccess);
+  const tasks: CopilotTask[] = isStaff ? ["word", "term", "schema", "erd", "sql", "analysis", "report", "forbidden"] : ["sql", "analysis", "report"];
+  return <section className="space-y-5">
+    <header><h1 className="text-2xl font-bold text-slate-900">AI 업무 도우미</h1><p className="mt-2 text-sm text-slate-600">업무를 선택하거나 바로 질문해보세요. 질문에 맞는 화면에서 이어갈 수 있어요.</p></header>
+    <nav aria-label="업무별 도우미" className="grid grid-cols-2 gap-3 sm:grid-cols-4">{tasks.map(task => <Link key={task} to={copilotTasks[task].path} className="rounded-xl border border-slate-200 bg-white p-4 text-sm font-semibold text-slate-800 hover:border-indigo-300 hover:bg-indigo-50">{copilotTasks[task].label} <span className="float-right text-indigo-600">→</span></Link>)}</nav>
+    <CopilotPanel task="chat" title="어떤 업무를 도와드릴까요?" placeholder="예: 고객아이디에 대해 알려줘" />
+    <details className="rounded-xl border border-slate-200 bg-white p-4"><summary className="cursor-pointer text-sm font-medium text-slate-700">첨부 파일 미리보기</summary><p className="my-3 text-xs text-slate-500">파일은 이 화면에서만 미리볼 수 있어요. 파일 내용은 AI 질문에 포함되지 않습니다.</p><FileUploader upload={upload} /></details>
   </section>;
 }

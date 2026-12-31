@@ -1,4 +1,5 @@
 from sqlalchemy.orm import Session, selectinload
+from fastapi import HTTPException
 from sqlalchemy import select, func
 from repository.models.forbiddenWord_model import ForbiddenWord
 
@@ -6,6 +7,7 @@ from schemas.forbiddenWord import ForbiddenWordUpSert
 from exceptions.forbiddenWord_exception import ForbiddenWordNotFoundException
 from repository.models.member import User
 from services.metadata_permissions import record_owner, require_owner
+from services.dictionary_search import normalized_column, normalize
  
 import math
 
@@ -16,14 +18,15 @@ def select_all(db: Session, page: int, size: int, criteria: str, keyword: str):
     query = db.query(ForbiddenWord)  # 쿼리 정의 (데이터베이스의 ForbiddenWord 테이블을 조회할것임)
 
     if keyword:
+        normalized_keyword = normalize(keyword) or keyword
         if criteria == "":  # 논리명 + 물리명
             query = query.filter(
-                ForbiddenWord.physical_nm.contains(keyword) | ForbiddenWord.logical_nm.contains(keyword)
+                normalized_column(ForbiddenWord.physical_nm).contains(normalized_keyword, autoescape=True) | normalized_column(ForbiddenWord.logical_nm).contains(normalized_keyword, autoescape=True)
             )
         elif criteria == "t":  # 논리명
-            query = query.filter(ForbiddenWord.logical_nm.contains(keyword))
+            query = query.filter(normalized_column(ForbiddenWord.logical_nm).contains(normalized_keyword, autoescape=True))
         elif criteria == "w":  # 물리명
-            query = query.filter(ForbiddenWord.physical_nm.contains(keyword))        
+            query = query.filter(normalized_column(ForbiddenWord.physical_nm).contains(normalized_keyword, autoescape=True))
 
     # 전체 개수
     total = query.count()
@@ -44,6 +47,8 @@ def select_all(db: Session, page: int, size: int, criteria: str, keyword: str):
 
 # 금지어 등록
 def create(db: Session, data: ForbiddenWordUpSert, user: User):
+    if user.auth != "M":
+        raise HTTPException(403, "금칙어 등록은 마스터만 가능합니다.")
     max_id = db.query(
         func.coalesce(func.max(ForbiddenWord.id), 0)
     ).scalar()
@@ -71,6 +76,8 @@ def create(db: Session, data: ForbiddenWordUpSert, user: User):
 
 # 금지어 수정
 def update(db: Session, id: int, data: ForbiddenWordUpSert, user: User):
+    if user.auth != "M":
+        raise HTTPException(403, "금칙어 수정은 마스터만 가능합니다.")
 
     # 수정할 대상 찾기
     target_forbiddenWord = db.get(ForbiddenWord, id)

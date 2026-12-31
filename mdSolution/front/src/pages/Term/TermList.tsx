@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import Pagination from "../../components/Pagination";
+import CopilotPanel from "../../components/CopilotPanel";
 import useCommonCode from "../../hooks/useCommonCodes";
 import useTerms from "../../hooks/useTerms";
 import type { TermCriteria } from "../../types/term";
@@ -109,6 +110,9 @@ const TermList = () => {
           ➕ 용어 등록
         </Link>}
       </div>
+
+      <CopilotPanel task="term" title="AI 표준 용어 도우미" placeholder="예: 고객 번호 용어의 단어 조합과 도메인 규칙을 설명해줘"
+        context={JSON.stringify({ scope: "현재 페이지의 표준 용어만 포함", terms: termData.items.map(({ term_nm, term_phy_nm, term_desc, data_type, data_size }) => ({ term_nm, term_phy_nm, term_desc, data_type, data_size })) }, null, 2)} />
 
       {/* Search */}
       <div className="mb-6 flex gap-2">

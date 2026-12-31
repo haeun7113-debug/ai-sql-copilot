@@ -57,6 +57,8 @@ class RoleAccessTests(unittest.TestCase):
                     expected = {None: 401, "C": 403}.get(role, allowed)
                     if role == "D" and method == "POST" and url in ("/dict/terms", "/dict/words"):
                         expected = 403
+                    if role == "D" and url.startswith("/dict/forbiddenWord"):
+                        expected = 403
                     with self.subTest(role=role, method=method, url=url):
                         response = client.request(method, url)
                         self.assertEqual(response.status_code, expected)

@@ -7,6 +7,7 @@ import {
 } from "../../apis/schemaCompareApi";
 import useSchemaCompareHook from "../../hooks/useSchemaCompareHook";
 import Pagination from "../../components/Pagination.tsx";
+import CopilotPanel from "../../components/CopilotPanel";
 import { getMenuAccess, useSession } from "../../hooks/useSession";
 
 const STATUS_LABEL: Record<string, string> = {
@@ -195,6 +196,9 @@ const SchemaCompare = () => {
             </p>
           </div>}
         </div>
+
+        <CopilotPanel task="schema" title="AI 스키마 비교 해설" placeholder="현재 페이지의 불일치 사유와 수정 우선순위를 설명해줘"
+          context={JSON.stringify({ scope: "현재 페이지의 비교 결과만 포함", items: data.items.map(({ table_nm, column_nm, data_type, data_size, term_phy_nm, term_type, term_size, match_status, comparison_reasons }) => ({ table_nm, column_nm, data_type, data_size, term_phy_nm, term_type, term_size, match_status, comparison_reasons })) }, null, 2)} />
 
         {/* 스키마 수집 결과 */}
         {showCollectResult && collectInfo && (
